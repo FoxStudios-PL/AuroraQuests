@@ -684,6 +684,25 @@ place_furniture:
 > **Plugin:** Nexo. The existing `BLOCK_PLACE` support for furniture (when it has a block)
 > is unchanged, so old configs keep working.
 
+### `INTERACT_FURNITURE`  Nexo furniture
+
+Progresses when the player **right-clicks a Nexo furniture**. The `type` matched against
+`types` is the Nexo furniture id, so every copy of that furniture counts, wherever it was
+placed: no coordinates needed. One click counts once (off-hand duplicates are ignored, and a
+click cancelled by a protection plugin does not count). World and region filters use the
+furniture's position.
+
+```yaml
+fouiller_os:
+  task: INTERACT_FURNITURE
+  args:
+    amount: 1
+    types: [ "skeletons_bones", "skeletons_rib_cage" ]   # optional  omit / leave empty for any furniture
+    # mode: whitelist              # or blacklist
+```
+
+> **Plugin:** Nexo.
+
 ### `CREATE_REALM`  LuxRealms
 
 Progresses when the player **creates a realm**. Simple counting objective (no `types`).
@@ -714,7 +733,7 @@ open_menu:
 > **Plugin:** DeluxeMenus. DeluxeMenus exposes no "menu opened" event, so opens are detected
 > through Bukkit's `InventoryOpenEvent` and the DeluxeMenus `MenuHolder`.
 
-`PLACE_FURNITURE` and `OPEN_MENU` are typed objectives, so they support `types`, `mode`
+`PLACE_FURNITURE`, `INTERACT_FURNITURE` and `OPEN_MENU` are typed objectives, so they support `types`, `mode`
 (`whitelist`/`blacklist`) and `multipliers`. `CREATE_REALM` is a plain counting objective
 (no `types`). All three also honour the shared `filters` block (worlds, etc.).
 

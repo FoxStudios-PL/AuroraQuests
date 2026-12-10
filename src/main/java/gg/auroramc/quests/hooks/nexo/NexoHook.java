@@ -9,12 +9,14 @@ import com.nexomc.nexo.api.events.custom_block.noteblock.NexoNoteBlockPlaceEvent
 import com.nexomc.nexo.api.events.custom_block.stringblock.NexoStringBlockBreakEvent;
 import com.nexomc.nexo.api.events.custom_block.stringblock.NexoStringBlockDropLootEvent;
 import com.nexomc.nexo.api.events.custom_block.stringblock.NexoStringBlockPlaceEvent;
+import com.nexomc.nexo.api.events.furniture.NexoFurnitureInteractEvent;
 import com.nexomc.nexo.api.events.furniture.NexoFurniturePlaceEvent;
 import com.nexomc.nexo.utils.drops.DroppedLoot;
 import gg.auroramc.aurora.api.AuroraAPI;
 import gg.auroramc.aurora.api.item.TypeId;
 import gg.auroramc.quests.AuroraQuests;
 import gg.auroramc.quests.api.event.objective.PlayerBreakCustomBlockEvent;
+import gg.auroramc.quests.api.event.objective.PlayerInteractFurnitureEvent;
 import gg.auroramc.quests.api.event.objective.PlayerLootEvent;
 import gg.auroramc.quests.api.event.objective.PlayerPlaceCustomBlockEvent;
 import gg.auroramc.quests.api.event.objective.PlayerPlaceFurnitureEvent;
@@ -25,6 +27,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
+import org.bukkit.inventory.EquipmentSlot;
 
 import java.util.List;
 
@@ -32,7 +35,7 @@ public class NexoHook implements Hook, Listener {
 
     @Override
     public void hook(AuroraQuests plugin) {
-        AuroraQuests.logger().info("Hooked into Nexo for BLOCK_BREAK, BLOCK_PLACE, BLOCK_LOOT objectives.");
+        AuroraQuests.logger().info("Hooked into Nexo for BLOCK_BREAK, BLOCK_PLACE, BLOCK_LOOT, PLACE_FURNITURE, INTERACT_FURNITURE objectives.");
     }
 
     private boolean invalid(Player player, Block block) {
@@ -116,5 +119,15 @@ public class NexoHook implements Hook, Listener {
         }
         // Backwards-compatible BLOCK_PLACE support (only fires when the furniture has a block).
         handlePlaceProgression(e.getPlayer(), e.getMechanic().getItemID(), e.getBlock());
+    }
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onFurnitureInteract(NexoFurnitureInteractEvent e) {
+        // Right-click on any copy of a Nexo furniture: matched by its item id, so a quest
+        // never needs the furniture's coordinates. Off-hand duplicates are ignored so one
+        // click counts once.
+        if (e.getPlayer() == null || e.getHand() != EquipmentSlot.HAND) return;
+        var location = e.getBaseEntity() != null ? e.getBaseEntity().getLocation() : null;
+        Bukkit.getPluginManager().callEvent(new PlayerInteractFurnitureEvent(e.getPlayer(), e.getMechanic().getItemID(), location));
     }
 }
