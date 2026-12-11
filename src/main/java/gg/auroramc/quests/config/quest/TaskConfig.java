@@ -10,6 +10,9 @@ import java.util.List;
 public class TaskConfig {
     private String task;
     private String display;
+    // Optional place of the step (where to go), shown on its own scoreboard line
+    // through the {lieu} token and appended to menu lines via menus.task-lieu-format.
+    private String lieu;
     private List<String> description = new ArrayList<>();
     private ConfigurationSection args;
     private FilterConfig filters;

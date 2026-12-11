@@ -1,5 +1,5 @@
 # Don't touch this
-config-version: 18
+config-version: 19
 
 debug: false
 language: en
@@ -135,6 +135,11 @@ menus:
   # " &8• &f{current_task}" on a completed quest leaving a lone bullet).
   # Deliberately blank lines and code-only separators are never touched.
   drop-empty-lore-lines: false
+  # Added after a step's display in menus and the advancement screen when the
+  # step has a lieu: key. {lieu} = the place. Empty string = place not shown there.
+  # The quest scoreboard ignores it: put {lieu} on its own scoreboard line instead
+  # (that line is dropped while the current step has no lieu).
+  task-lieu-format: " &7· {lieu}"
 
 display-components:
   rewards:
@@ -356,6 +361,8 @@ advancement-gui:
 #   {reward_header} -> a line with it is shown (token removed) only if the current step
 #                    has at least one reward; use it on the "Rewards:" title line
 #   {description} -> a line with it repeats once per description line of the current step
+#   {lieu}        -> the current step's place (lieu: key of the task); a line with it is
+#                    dropped entirely when the current step has no lieu
 # NOTE: enabling requires a restart; afterwards /quests reload applies changes live.
 scoreboard:
   enabled: false

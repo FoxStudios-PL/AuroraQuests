@@ -273,7 +273,15 @@ public abstract class Objective extends EventBus {
             status = gc.getNotCompleted();
         }
 
-        return Placeholder.execute(definition.getDisplay(),
+        String text = definition.getDisplay();
+        String lieu = definition.getLieu();
+        if (text != null && lieu != null && !lieu.isBlank()) {
+            String format = AuroraQuests.getInstance().getConfigManager().getConfig().getMenus().getTaskLieuFormat();
+            if (format != null && !format.isEmpty()) {
+                text = text + format.replace("{lieu}", lieu.trim());
+            }
+        }
+        return Placeholder.execute(text,
                 Placeholder.of("{status}", status),
                 Placeholder.of("{current}", AuroraAPI.formatNumber(count)),
                 Placeholder.of("{required}", AuroraAPI.formatNumber(target))

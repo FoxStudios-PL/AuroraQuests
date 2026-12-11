@@ -18,7 +18,8 @@ import java.util.List;
  * A line containing {@code {reward}} is repeated once per reward of the current
  * step (dropped when the step has none); a line containing {@code {reward_header}}
  * is shown (token removed) only when the step has at least one reward; a line
- * containing {@code {description}} is repeated once per description line. All
+ * containing {@code {description}} is repeated once per description line; a line
+ * containing {@code {lieu}} is shown only when the current step has a {@code lieu:}. All
  * other tokens ({chapter}, {quest_name}, {step}, {step_total}, {display}) are
  * scalar. Rendering goes through {@link Text#component} so legacy, MiniMessage
  * and PlaceholderAPI all work.
@@ -45,6 +46,10 @@ public class ScoreboardRenderer {
         base.add(Placeholder.of("{step_total}", String.valueOf(objectives.size())));
         base.add(Placeholder.of("{display}", current != null ? cleanDisplay(current) : ""));
 
+        String lieu = current != null ? current.getDefinition().getLieu() : null;
+        boolean hasLieu = lieu != null && !lieu.isBlank();
+        base.add(Placeholder.of("{lieu}", hasLieu ? lieu.trim() : ""));
+
         var rewards = current != null ? current.getDefinition().getRewards() : null;
         boolean hasRewards = rewards != null && !rewards.isEmpty();
 
@@ -53,6 +58,10 @@ public class ScoreboardRenderer {
         boolean dropped = false;
         for (String line : configLines) {
             if (line == null) {
+                continue;
+            }
+            if (line.contains("{lieu}") && !hasLieu) {
+                dropped = true;
                 continue;
             }
             if (line.contains("{reward_header}")) {

@@ -307,6 +307,10 @@ public class Config extends AuroraConfig {
         // How the {tasks} token renders the objective list (all | window | current).
         // Overridable per quest with an "objective-list" section in the quest file.
         private ObjectiveListConfig objectiveList = new ObjectiveListConfig();
+        // Appended to a step's display in menus and the advancement screen when the
+        // step has a lieu: key ({lieu} = that place). Empty string = place not shown there.
+        // The quest scoreboard never uses it: it shows the place on its own {lieu} line.
+        private String taskLieuFormat = " &7· {lieu}";
         // Drop a lore/description line that had content in the template but rendered
         // empty once tokens were replaced (e.g. " &8• &f{current_task}" on a completed
         // quest leaving a lone bullet). Deliberate blank/separator lines are untouched.
@@ -680,6 +684,17 @@ public class Config extends AuroraConfig {
                             "Remet le tableau de quête si un autre plugin l'a remplacé sur le joueur.",
                             "Vérifié à chaque tick. Jamais pendant hide-when ni pendant un popup surveillé."));
                     yaml.set("config-version", 18);
+                },
+                (yaml) -> {
+                    if (!yaml.contains("menus.task-lieu-format")) {
+                        yaml.set("menus.task-lieu-format", " &7· {lieu}");
+                    }
+                    yaml.setComments("menus.task-lieu-format", List.of(
+                            "Added after a step's display in menus and the advancement screen when the",
+                            "step has a lieu: key. {lieu} = the place. Empty string = place not shown there.",
+                            "The quest scoreboard ignores it: put {lieu} on its own scoreboard line instead",
+                            "(that line is dropped while the current step has no lieu)."));
+                    yaml.set("config-version", 19);
                 }
         );
     }

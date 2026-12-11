@@ -18,6 +18,7 @@ public class ObjectiveParser {
         return ObjectiveDefinition.builder()
                 .id(id)
                 .display(config.getDisplay())
+                .lieu(config.getLieu())
                 .description(config.getDescription())
                 .task(config.getTask())
                 .args(config.getArgs())
