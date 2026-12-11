@@ -226,6 +226,14 @@ No reclaim ever happens while a `hide-when` condition holds or while a watched B
 
 ---
 
+## FoxWaypoints beacons: `waypoint:` (recovered in 2.2.6)
+
+With FoxWaypoints 2 installed, the quest at the head of the tracking queue gets a FoxWaypoints beacon (beam + marker) on the `waypoint:` of its current task; a quest-wide `waypoint:` sets defaults (`enabled`, `category`) and a fallback position. A task `waypoint:` takes `world`/`x`/`y`/`z`, or `npc: citizens:<id>` / `npc: fancynpcs:<name>` / `npc: auto` (first NPC of `args.types`), plus `category` and `complete-on-arrival`. Target id: `auroraquests:<pool>:<quest>`. Settings in `config.yml` > `fox-waypoints` (`enabled`, `default-category`, `sidebar`, `arrival-effects`, `update-interval`); examples in `quest_pools/global/quests/example.yml`.
+
+This code ran on Orylium-DEV in the 2.2.4-26.2 jar (built 2026-11-07) but was never pushed; it was recovered from that jar on 2026-12-11 so rebuilds keep it.
+
+---
+
 ## Extended `/quests complete`
 
 ```

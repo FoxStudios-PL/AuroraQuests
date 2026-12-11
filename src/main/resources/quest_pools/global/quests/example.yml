@@ -10,9 +10,19 @@ difficulty: "easy"
 # Commands to execute when this quest is tracked/untracked (supports {player}, {quest}, {quest_id}, {pool_id} placeholders)
 # These are executed in addition to the global tracking commands in config.yml
 #on-track:
-#  - "[console] waypoint set {player} {quest_id}"
-#on-untrack:
-#  - "[console] waypoint remove {player} {quest_id}"
+#  - "[console] say {player} tracks {quest}"
+#on-untrack: []
+
+# FoxWaypoints beacon (requires FoxWaypoints 2). While this quest is tracked, a beam and a marker
+# point to the "waypoint:" of the current task. This quest-wide section sets defaults and a
+# fallback location used when the current task has no waypoint.
+#waypoint:
+#  enabled: true
+#  category: "quest"        # FoxWaypoints category: quest, main-quest, side-quest, cave, dungeon...
+#  world: "world"
+#  x: 0
+#  y: 64
+#  z: 0
 
 menu-item:
   material: paper
@@ -75,6 +85,17 @@ tasks:
         items:
           - "minecraft:diamond_pickaxe"
           - "oraxen:mythril_pickaxe"
+    # FoxWaypoints beacon shown while this is the current task (requires FoxWaypoints 2).
+    # world defaults to the player's world; category defaults to the quest's or fox-waypoints.default-category.
+    # complete-on-arrival: true completes this task when the player reaches the beacon.
+    # For INTERACT_NPC tasks use "npc: auto" (first NPC of args.types) or "npc: citizens:12" / "npc: fancynpcs:Gaspard".
+    #waypoint:
+    #  world: "world"
+    #  x: 100
+    #  y: 50
+    #  z: 100
+    #  category: "cave"
+    #  complete-on-arrival: false
   # Task 2
   kill_mob:
     task: KILL_MOB

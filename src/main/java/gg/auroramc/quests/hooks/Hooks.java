@@ -14,6 +14,7 @@ import gg.auroramc.quests.hooks.fancynpcs.FancyNPCsHook;
 import gg.auroramc.quests.hooks.foxarmors.FoxArmorsHook;
 import gg.auroramc.quests.hooks.foxpets.FoxPetsHook;
 import gg.auroramc.quests.hooks.foxrecycle.FoxRecycleHook;
+import gg.auroramc.quests.hooks.foxwaypoints.FoxWaypointsHook;
 import gg.auroramc.quests.hooks.foxskills.FoxSkillsHook;
 import gg.auroramc.quests.hooks.luckperms.LuckPermsHook;
 import gg.auroramc.quests.hooks.mmolib.MMOLibHook;
@@ -58,7 +59,8 @@ public enum Hooks {
     FOX_PETS(FoxPetsHook.class, "FoxPets"),
     FOX_ARMORS(FoxArmorsHook.class, "FoxArmors"),
     FOX_RECYCLE(FoxRecycleHook.class, "FoxRecycle"),
-    DELUXE_MENUS(DeluxeMenusHook.class, "DeluxeMenus");
+    DELUXE_MENUS(DeluxeMenusHook.class, "DeluxeMenus"),
+    FOX_WAYPOINTS(FoxWaypointsHook.class, "FoxWaypoints");
 
     private final Class<? extends Hook> clazz;
     private final Set<String> plugins;

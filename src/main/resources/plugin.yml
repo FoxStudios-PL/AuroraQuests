@@ -33,6 +33,7 @@ softdepend:
   - "FoxPets"
   - "FoxArmors"
   - "FoxRecycle"
+  - "FoxWaypoints"
 
 website: https://auroramc.gg
 

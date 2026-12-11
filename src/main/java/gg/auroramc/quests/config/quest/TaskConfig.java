@@ -19,4 +19,6 @@ public class TaskConfig {
     private List<String> onProgress = new ArrayList<>();
     private List<String> onComplete = new ArrayList<>();
     private ConfigurationSection rewards;
+    // FoxWaypoints beacon of this step (hooks/foxwaypoints), null when absent.
+    private ConfigurationSection waypoint;
 }

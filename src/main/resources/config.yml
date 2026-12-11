@@ -58,6 +58,23 @@ tracking:
   # completed, the next tracked quest takes its place. Use 0 or less for unlimited.
   max-tracked-quests: 5
 
+# FoxWaypoints beacons (only used when FoxWaypoints 2 is installed).
+# The quest at the head of the tracking queue gets a colored beam and a marker
+# (icon, distance, height arrow) on the location of its current task.
+# Add a "waypoint:" section to the tasks (and optionally to the quest) to place it,
+# see quest_pools/global/quests/example.yml.
+fox-waypoints:
+  enabled: true
+  # FoxWaypoints category used when neither the task nor the quest sets one.
+  default-category: "quest"
+  # Let FoxWaypoints draw its own sidebar as well. AuroraQuests already has one.
+  sidebar: false
+  # Sound, particles and title from FoxWaypoints when a beacon is reached.
+  # The task decides when a step is done, so this is off by default.
+  arrival-effects: false
+  # Ticks between two checks of the tracked quest and its current task.
+  update-interval: 10
+
 leaderboards:
   # How many players should be cached for each quest pool?
   # Only for these players you will have top placeholders

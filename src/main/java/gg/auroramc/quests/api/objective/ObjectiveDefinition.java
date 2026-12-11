@@ -22,4 +22,5 @@ public class ObjectiveDefinition {
     private final List<String> onProgress;
     private final List<String> onComplete;
     private final LinkedHashMap<String, Reward> rewards;
+    private final ConfigurationSection waypoint;
 }

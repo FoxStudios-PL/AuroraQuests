@@ -110,6 +110,8 @@ dependencies {
     // FoxRecycleItemEvent (RECYCLE_ITEM). Compile-only: provided by FoxRecycle at runtime,
     // the hook only loads when FoxRecycle is present.
     compileOnly(files("libs/FoxRecycle-1.0.0-SNAPSHOT.jar"))
+    // FoxWaypoints 2 API (quest beacons). Compile-only: the hook only loads when FoxWaypoints is present.
+    compileOnly(files("libs/FoxWaypoints-2.3.0.jar"))
     compileOnly("su.nightexpress.excellentshop:api:5.1.2") {
         isTransitive = false
     }

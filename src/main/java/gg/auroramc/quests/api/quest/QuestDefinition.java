@@ -7,6 +7,7 @@ import gg.auroramc.quests.config.Config;
 import gg.auroramc.quests.config.advancement.QuestAdvancementConfig;
 import gg.auroramc.quests.config.quest.QuestConfig;
 import lombok.Builder;
+import org.bukkit.configuration.ConfigurationSection;
 import lombok.Getter;
 
 import java.util.List;
@@ -59,6 +60,8 @@ public class QuestDefinition {
     private final Config.ObjectiveListConfig objectiveList;
     /** Valid {@code item-recovery:} entries, empty when absent. */
     private final List<ItemRecoveryDefinition> itemRecoveries;
+    /** Raw {@code waypoint:} section of the quest file (FoxWaypoints beacon defaults), {@code null} when absent. */
+    private final ConfigurationSection waypoint;
 
     /** Never {@code null}, so callers can iterate without a guard. */
     public List<String> getTags() {

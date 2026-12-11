@@ -43,6 +43,7 @@ public class Config extends AuroraConfig {
     private List<String> sortOrder;
     private UnlockTaskConfig unlockTask = new UnlockTaskConfig();
     private TrackingConfig tracking = new TrackingConfig();
+    private FoxWaypointsConfig foxWaypoints = new FoxWaypointsConfig();
     private QuestBookConfig questBook = new QuestBookConfig();
     private ScoreboardConfig scoreboard = new ScoreboardConfig();
     private MenuConfig menus = new MenuConfig();
@@ -228,6 +229,20 @@ public class Config extends AuroraConfig {
         // (player.setScoreboard(...)). Checked on every refresh tick, never while a hide-when
         // condition holds nor while a watched popup hides the sidebar. False = 2.2.2 behaviour.
         private Boolean reclaimWhenReplaced = true;
+    }
+
+    @Getter
+    public static final class FoxWaypointsConfig {
+        // Beacon on the current task of the quest at the head of the tracking queue.
+        private Boolean enabled = true;
+        // FoxWaypoints category used when neither the task nor the quest sets one.
+        private String defaultCategory = "quest";
+        // Let FoxWaypoints draw its own sidebar as well (AuroraQuests already has one).
+        private Boolean sidebar = false;
+        // FoxWaypoints sound/particles/title when a beacon is reached.
+        private Boolean arrivalEffects = false;
+        // Ticks between two checks of the tracked quest and its current task.
+        private Integer updateInterval = 10;
     }
 
     @Getter
