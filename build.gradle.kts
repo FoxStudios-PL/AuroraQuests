@@ -31,7 +31,7 @@ paperweight.reobfArtifactConfiguration = io.papermc.paperweight.userdev.ReobfArt
 
 group = "gg.auroramc"
 // Suffixed so the 26.2 artifact is never mistaken for the 1.21.11 one built from main.
-version = "2.2.5-26.2"
+version = "2.2.6-26.2"
 
 java {
     toolchain {
@@ -110,6 +110,8 @@ dependencies {
     // FoxRecycleItemEvent (RECYCLE_ITEM). Compile-only: provided by FoxRecycle at runtime,
     // the hook only loads when FoxRecycle is present.
     compileOnly(files("libs/FoxRecycle-1.0.0-SNAPSHOT.jar"))
+    // FoxWaypoints 2 API (quest beacons). Compile-only: the hook only loads when FoxWaypoints is present.
+    compileOnly(files("libs/FoxWaypoints-2.3.0.jar"))
     compileOnly("su.nightexpress.excellentshop:api:5.1.2") {
         isTransitive = false
     }

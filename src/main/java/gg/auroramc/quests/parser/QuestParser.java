@@ -49,6 +49,7 @@ public class QuestParser {
                 .advancement(config.getAdvancement())
                 .objectiveList(config.getObjectiveList())
                 .itemRecoveries(ItemRecoveryParser.parse(config, tasks.keySet(), context))
+                .waypoint(rawSection(config, "waypoint"))
                 .build();
     }
 

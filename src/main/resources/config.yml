@@ -1,5 +1,5 @@
 # Don't touch this
-config-version: 18
+config-version: 19
 
 debug: false
 language: en
@@ -57,6 +57,23 @@ tracking:
   # Only the first tracked quest is shown (placeholders/scoreboard); when it is
   # completed, the next tracked quest takes its place. Use 0 or less for unlimited.
   max-tracked-quests: 5
+
+# FoxWaypoints beacons (only used when FoxWaypoints 2 is installed).
+# The quest at the head of the tracking queue gets a colored beam and a marker
+# (icon, distance, height arrow) on the location of its current task.
+# Add a "waypoint:" section to the tasks (and optionally to the quest) to place it,
+# see quest_pools/global/quests/example.yml.
+fox-waypoints:
+  enabled: true
+  # FoxWaypoints category used when neither the task nor the quest sets one.
+  default-category: "quest"
+  # Let FoxWaypoints draw its own sidebar as well. AuroraQuests already has one.
+  sidebar: false
+  # Sound, particles and title from FoxWaypoints when a beacon is reached.
+  # The task decides when a step is done, so this is off by default.
+  arrival-effects: false
+  # Ticks between two checks of the tracked quest and its current task.
+  update-interval: 10
 
 leaderboards:
   # How many players should be cached for each quest pool?
@@ -135,6 +152,11 @@ menus:
   # " &8• &f{current_task}" on a completed quest leaving a lone bullet).
   # Deliberately blank lines and code-only separators are never touched.
   drop-empty-lore-lines: false
+  # Added after a step's display in menus and the advancement screen when the
+  # step has a lieu: key. {lieu} = the place. Empty string = place not shown there.
+  # The quest scoreboard ignores it: put {lieu} on its own scoreboard line instead
+  # (that line is dropped while the current step has no lieu).
+  task-lieu-format: " &7· {lieu}"
 
 display-components:
   rewards:
@@ -356,6 +378,8 @@ advancement-gui:
 #   {reward_header} -> a line with it is shown (token removed) only if the current step
 #                    has at least one reward; use it on the "Rewards:" title line
 #   {description} -> a line with it repeats once per description line of the current step
+#   {lieu}        -> the current step's place (lieu: key of the task); a line with it is
+#                    dropped entirely when the current step has no lieu
 # NOTE: enabling requires a restart; afterwards /quests reload applies changes live.
 scoreboard:
   enabled: false

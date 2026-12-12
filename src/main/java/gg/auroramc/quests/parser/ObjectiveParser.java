@@ -18,6 +18,7 @@ public class ObjectiveParser {
         return ObjectiveDefinition.builder()
                 .id(id)
                 .display(config.getDisplay())
+                .lieu(config.getLieu())
                 .description(config.getDescription())
                 .task(config.getTask())
                 .args(config.getArgs())
@@ -25,6 +26,7 @@ public class ObjectiveParser {
                 .onProgress(config.getOnProgress())
                 .onComplete(config.getOnComplete())
                 .rewards(QuestParser.parseRewards(config.getRewards(), rewardFactory, context + " task " + id))
+                .waypoint(config.getWaypoint())
                 .build();
     }
 

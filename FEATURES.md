@@ -173,6 +173,7 @@ scoreboard:
 | `{reward}` | repeats the line once per reward of the current step (its `display`); the line is dropped when the step has no reward |
 | `{reward_header}` | replaced by nothing; the line is shown only when the current step has at least one reward (use it on the rewards title line) |
 | `{description}` | repeats the line once per `description` line of the current step |
+| `{lieu}` | current step's `lieu` (2.2.6); the line is dropped when the step has no `lieu` |
 
 Performance: only players with a tracked quest own a (per-player, Folia-safe) refresh task; everyone else costs nothing.
 
@@ -189,6 +190,27 @@ scoreboard:
 
 Each entry's `placeholder` is resolved for the player through PlaceholderAPI on every poll (every 10 ticks while conditions exist) and compared to `equals` (trimmed, case-insensitive); one matching entry is enough. While hidden, AuroraQuests sends **nothing** on the sidebar slot: its objective is only removed from its own scoreboard, so another plugin's sidebar (the FoxDungeons dungeon sidebar, sent as packets) stays visible. When every condition is false again, the quest sidebar is shown at the next poll. No dependency on FoxDungeons: everything goes through PlaceholderAPI.
 
+### The step's place on its own line: `lieu` (2.2.6)
+
+A task can name where to go in a separate `lieu:` key, so the action line stays short and the sidebar stays narrow:
+
+```yaml
+tasks:
+  miner_filons:
+    task: BLOCK_LOOT
+    display: "{status} &fRécolte 8 Cristaux d'Edynn &7[{current}/{required}]"
+    lieu: "Galeries"
+```
+
+```yaml
+scoreboard:
+  lines:
+    - '  &8• &fᴇᴛᴀᴘᴇ : <aqua>{display}'
+    - '  &8• &fʟɪᴇᴜ : <aqua>{lieu}'
+```
+
+The `{lieu}` line is dropped while the current step has no `lieu` (a blank line that would then double the one above is dropped too, as for rewards). In menus (`{tasks}`, current-task placeholders) and the advancement screen the place is appended to the step's display with `menus.task-lieu-format` (default `" &7· {lieu}"`, empty string = not shown), so those keep showing it as before. Steps without `lieu` are unchanged everywhere.
+
 ### Taking the sidebar back: `reclaim-when-replaced` (2.2.3)
 
 ```yaml
@@ -201,6 +223,14 @@ scoreboard:
 The quest sidebar lives on its own per-player scoreboard. Any plugin calling `player.setScoreboard(...)` (its own board, or the server's main one) used to make it vanish for good: the sidebar kept being filled on a board nobody saw until the player relogged or retracked the quest. Now, on every refresh tick of a player tracking a quest, if the player is no longer on the quest board it is put back and re-rendered at once (so within `refresh-interval`, one second by default). The same check runs when a `hide-when` condition turns false again: a dungeon plugin that set its own board, then the main one on exit, no longer leaves the player without the quest sidebar.
 
 No reclaim ever happens while a `hide-when` condition holds or while a watched BetterHud popup hides the sidebar (the other plugin's board stays on screen), nor for a player tracking nothing. `false` keeps the 2.2.2 behaviour; `/quests reload` applies a change. With `debug: true`, each reclaim logs `Tableau de quête repris pour <joueur> (remplacé par : principal | autre tableau)`, at most once per player every 30 s, to find the plugin replacing the board. Two plugins both forcing their board on every tick would fight; the log names the case.
+
+---
+
+## FoxWaypoints beacons: `waypoint:` (recovered in 2.2.6)
+
+With FoxWaypoints 2 installed, the quest at the head of the tracking queue gets a FoxWaypoints beacon (beam + marker) on the `waypoint:` of its current task; a quest-wide `waypoint:` sets defaults (`enabled`, `category`) and a fallback position. A task `waypoint:` takes `world`/`x`/`y`/`z`, or `npc: citizens:<id>` / `npc: fancynpcs:<name>` / `npc: auto` (first NPC of `args.types`), plus `category` and `complete-on-arrival`. Target id: `auroraquests:<pool>:<quest>`. Settings in `config.yml` > `fox-waypoints` (`enabled`, `default-category`, `sidebar`, `arrival-effects`, `update-interval`); examples in `quest_pools/global/quests/example.yml`.
+
+This code ran on Orylium-DEV in the 2.2.4-26.2 jar (built 2026-11-07) but was never pushed; it was recovered from that jar on 2026-12-11 so rebuilds keep it.
 
 ---
 
