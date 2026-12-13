@@ -17,6 +17,8 @@ public class FilterConfig {
     private Integer maxYLevel;
     private HandConfig hand;
     private List<String> requirements = new ArrayList<>();
+    // Only mobs that are not grey for the player count (config.yml grey-mobs).
+    private Boolean notGrey = false;
 
     @Getter
     @ToString

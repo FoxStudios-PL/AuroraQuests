@@ -49,6 +49,7 @@ public class Config extends AuroraConfig {
     private MenuConfig menus = new MenuConfig();
     private AdvancementGuiConfig advancementGui = new AdvancementGuiConfig();
     private ObjectivesConfig objectives = new ObjectivesConfig();
+    private GreyMobsConfig greyMobs = new GreyMobsConfig();
 
     @IgnoreField
     private Map<String, Integer> sortOderMap;
@@ -243,6 +244,17 @@ public class Config extends AuroraConfig {
         private Boolean arrivalEffects = false;
         // Ticks between two checks of the tracked quest and its current task.
         private Integer updateInterval = 10;
+    }
+
+    @Getter
+    public static final class GreyMobsConfig {
+        // A mob is "grey" (too weak to count for tasks using filters.not-grey) when its
+        // level is below playerLevel - gap, gap = base-gap + max(0, (level - start-level) / every).
+        private Integer baseGap = 5;
+        private Integer startLevel = 30;
+        private Integer every = 10;
+        // Regex whose group 1 is the mob level, read from the mob id (MythicMobs internal name).
+        private String levelPattern = "_Niv(\\d+)$";
     }
 
     @Getter

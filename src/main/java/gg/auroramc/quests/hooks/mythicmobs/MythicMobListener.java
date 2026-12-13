@@ -14,24 +14,31 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+
 public class MythicMobListener implements Listener {
+    // Mob UUID -> time of the last hit dealt by a player-cast skill, to tell spell kills apart.
+    private static final long SKILL_KILL_WINDOW_MS = 1500;
+    private final Map<UUID, Long> lastSkillHit = new ConcurrentHashMap<>();
+
     @EventHandler(ignoreCancelled = true, priority = EventPriority.MONITOR)
     public void onMythicMobDeath(MythicMobDeathEvent e) {
+        var hitAt = lastSkillHit.remove(e.getEntity().getUniqueId());
         if (!(e.getKiller() instanceof Player player)) return;
 
         var mobName = e.getMob().getType().getInternalName();
         var drops = e.getDrops();
         var typeId = new TypeId("mythicmobs", mobName);
+        boolean bySkill = hitAt != null && System.currentTimeMillis() - hitAt <= SKILL_KILL_WINDOW_MS;
 
-        if (e.getMob().getLevel() > 1) {
-            Bukkit.getPluginManager().callEvent(new PlayerKillMobEvent(player, typeId, 1, e.getMob().getLevel()));
-        } else {
-            Bukkit.getPluginManager().callEvent(new PlayerKillMobEvent(player, typeId, 1));
-        }
+        double level = e.getMob().getLevel() > 1 ? e.getMob().getLevel() : -1;
+        Bukkit.getPluginManager().callEvent(new PlayerKillMobEvent(player, typeId, 1, level, bySkill));
 
         for (var drop : drops) {
             var dropId = AuroraAPI.getItemManager().resolveId(drop);
-            Bukkit.getPluginManager().callEvent(new PlayerLootEvent(player, dropId, drop.getAmount(), PlayerLootEvent.Source.ENTITY));
+            Bukkit.getPluginManager().callEvent(new PlayerLootEvent(player, dropId, drop.getAmount(), PlayerLootEvent.Source.ENTITY, typeId));
         }
     }
 
@@ -53,6 +60,11 @@ public class MythicMobListener implements Listener {
         var target = e.getTarget().getBukkitEntity();
         if (target == null) return;
 
+        lastSkillHit.put(target.getUniqueId(), System.currentTimeMillis());
+        if (lastSkillHit.size() > 4096) {
+            long cutoff = System.currentTimeMillis() - SKILL_KILL_WINDOW_MS;
+            lastSkillHit.values().removeIf(t -> t < cutoff);
+        }
         Bukkit.getPluginManager().callEvent(new PlayerDealDamageEvent(player, target, e.getDamage()));
     }
 }

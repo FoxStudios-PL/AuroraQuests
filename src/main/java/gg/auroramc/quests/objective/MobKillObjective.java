@@ -13,8 +13,12 @@ import org.bukkit.event.entity.EntityDeathEvent;
 
 public class MobKillObjective extends TypedObjective {
 
+    // skill-only: true -> only kills whose killing blow is a player-cast skill (spell) count.
+    private final boolean skillOnly;
+
     public MobKillObjective(Quest quest, ObjectiveDefinition definition, Profile.TaskDataWrapper data) {
         super(quest, definition, data);
+        this.skillOnly = definition.getArgs().getBoolean("skill-only", false);
     }
 
     @Override
@@ -30,11 +34,19 @@ public class MobKillObjective extends TypedObjective {
 
         var id = AuroraAPI.getEntityManager().resolveId(entity);
         if (id.namespace().equals("mythicmobs")) return;
+        if (skillOnly) return;
 
-        progress(1, meta(id));
+        progress(1, mobMeta(id));
     }
 
     public void onCustomMobKill(PlayerKillMobEvent event) {
-        progress(event.getAmount(), meta(event.getMob()));
+        if (skillOnly && !event.isBySkill()) return;
+        progress(event.getAmount(), mobMeta(event.getMob()));
+    }
+
+    private gg.auroramc.quests.api.objective.ObjectiveMeta mobMeta(gg.auroramc.aurora.api.item.TypeId id) {
+        var meta = meta(id);
+        meta.setVariable("mob", id);
+        return meta;
     }
 }

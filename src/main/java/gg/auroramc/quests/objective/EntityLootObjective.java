@@ -33,13 +33,17 @@ public class EntityLootObjective extends TypedObjective {
 
         for (var drop : event.getDrops()) {
             var typeId = AuroraAPI.getItemManager().resolveId(drop);
-            progress(drop.getAmount(), meta(typeId));
+            var meta = meta(typeId);
+            meta.setVariable("mob", id);
+            progress(drop.getAmount(), meta);
         }
     }
 
     public void handleCustomLoot(PlayerLootEvent event) {
         if (event.getSource() == PlayerLootEvent.Source.ENTITY || event.getSource() == PlayerLootEvent.Source.ALL) {
-            progress(event.getAmount(), meta(event.getType()));
+            var meta = meta(event.getType());
+            if (event.getMob() != null) meta.setVariable("mob", event.getMob());
+            progress(event.getAmount(), meta);
         }
     }
 }

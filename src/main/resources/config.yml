@@ -10,6 +10,15 @@ prevent-creative-mode: true
 purge-invalid-data-on-login: false
 
 # Settings of specific objective (task) types.
+# "Grey" mobs (tasks with filters.not-grey: true): a mob counts only if its level is at
+# least playerLevel - gap, gap = base-gap + max(0, (playerLevel - start-level) / every).
+# Mobs at or above the player's level always count. The level is read from the mob id.
+grey-mobs:
+  base-gap: 5
+  start-level: 30
+  every: 10
+  level-pattern: "_Niv(\\d+)$"
+
 objectives:
   reach-foxskills-weapon-level:
     # When true: when a REACH_FOXSKILLS_WEAPON_LEVEL step becomes active (quest start,

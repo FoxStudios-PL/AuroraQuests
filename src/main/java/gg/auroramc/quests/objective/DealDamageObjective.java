@@ -37,7 +37,9 @@ public class DealDamageObjective extends TypedObjective {
         }
 
         var id = AuroraAPI.getEntityManager().resolveId(event.getEntity());
-        progress(event.getFinalDamage(), meta(id));
+        var meta = meta(id);
+        meta.setVariable("mob", id);
+        progress(event.getFinalDamage(), meta);
     }
 
     // Counts damage dealt by player-cast MythicMobs skills (bridged via the MythicMobs hook).
@@ -48,6 +50,8 @@ public class DealDamageObjective extends TypedObjective {
             return;
         }
         var id = AuroraAPI.getEntityManager().resolveId(event.getTarget());
-        progress(event.getDamage(), meta(id));
+        var meta = meta(id);
+        meta.setVariable("mob", id);
+        progress(event.getDamage(), meta);
     }
 }
