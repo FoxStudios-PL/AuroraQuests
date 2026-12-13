@@ -1110,7 +1110,7 @@ mob without level always counts. Player level = AuroraLevels.
 
 `args.amount-mob-hp: 10` (without `amount`) sets the target to 10 × the GDD HP of a mob of the
 player's adventure level (`50 × (1+N/30)² × (1+0.024N) × (1+7(N−1)/119)`), read when the quest
-is loaded. For `DEAL_DAMAGE`: "deal the damage of 10 mobs of your level".
+is loaded and recomputed on each AuroraLevels level-up while the task runs (progress kept). For `DEAL_DAMAGE`: "deal the damage of 10 mobs of your level".
 
 ### `args.reset-on-death: true`
 

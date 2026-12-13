@@ -30,7 +30,7 @@ import java.util.function.Consumer;
 public abstract class Objective extends EventBus {
     protected final ObjectiveDefinition definition;
     protected final Quest quest;
-    protected final double target;
+    protected double target;
     protected final Profile.TaskDataWrapper data;
     protected boolean started = false;
 
@@ -64,15 +64,34 @@ public abstract class Objective extends EventBus {
      * a mob of the player's adventure level, so a damage task stays worth N mobs at every level.
      */
     private static double resolveTarget(ObjectiveDefinition definition, Profile.TaskDataWrapper data) {
+        var player = data.profile().getPlayer();
+        int level = player != null ? gg.auroramc.quests.util.GreyMobs.playerLevel(player) : -1;
+        return resolveTarget(definition, level);
+    }
+
+    private static double resolveTarget(ObjectiveDefinition definition, int level) {
         var args = definition.getArgs();
         if (args == null) return 1;
-        double perMob = args.getDouble("amount-mob-hp", 0);
-        if (perMob > 0 && !args.contains("amount")) {
-            var player = data.profile().getPlayer();
-            int level = player != null ? gg.auroramc.quests.util.GreyMobs.playerLevel(player) : -1;
-            return Math.round(perMob * gg.auroramc.quests.util.GreyMobs.mobHp(Math.max(1, level)));
+        if (scalesWithLevel(definition)) {
+            return Math.round(args.getDouble("amount-mob-hp", 0) * gg.auroramc.quests.util.GreyMobs.mobHp(Math.max(1, level)));
         }
         return args.getDouble("amount", 1);
+    }
+
+    private static boolean scalesWithLevel(ObjectiveDefinition definition) {
+        var args = definition.getArgs();
+        return args != null && args.getDouble("amount-mob-hp", 0) > 0 && !args.contains("amount");
+    }
+
+    /** amount-mob-hp: the target follows the player's adventure level when they level up during the task. */
+    private void followLevelUps() {
+        onEvent(gg.auroramc.levels.api.event.PlayerLevelUpEvent.class, e -> {
+            if (e.getPlayer() != data.profile().getPlayer() || isCompleted()) return;
+            double newTarget = resolveTarget(definition, (int) e.getLevel());
+            if (newTarget == target) return;
+            target = newTarget;
+            this.publish(EventType.TASK_PROGRESS, this);
+        }, EventPriority.MONITOR);
     }
 
     protected <E extends Event> void onEvent(Class<E> event, Consumer<E> handler, EventPriority priority, boolean ignoreCancelled, boolean handleSubclass) {
@@ -208,6 +227,9 @@ public abstract class Objective extends EventBus {
             onEvent(org.bukkit.event.entity.PlayerDeathEvent.class, e -> {
                 if (e.getEntity() == data.profile().getPlayer() && !isCompleted()) resetProgress();
             }, EventPriority.MONITOR);
+        }
+        if (scalesWithLevel(definition) && org.bukkit.Bukkit.getPluginManager().isPluginEnabled("AuroraLevels")) {
+            followLevelUps();
         }
         started = true;
         AuroraQuests.logger().debug("Started objective " + quest.getId() + "/" + getId() + " (" + getType() + ") for "
