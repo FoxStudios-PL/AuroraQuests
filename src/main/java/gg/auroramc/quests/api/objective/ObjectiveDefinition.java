@@ -23,4 +23,5 @@ public class ObjectiveDefinition {
     private final List<String> onComplete;
     private final LinkedHashMap<String, Reward> rewards;
     private final ConfigurationSection waypoint;
+    private final boolean skipIfLaterProgress;
 }

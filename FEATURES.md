@@ -1057,3 +1057,25 @@ Rules and guarantees:
   shipped config, so a pool config written before this key existed — an already-migrated
   server config included — keeps rolling exactly as it did. Both keys reload live with
   `/quests reload`; new tags apply to the next roll, no restart.
+
+## Skip a head task already passed: `skip-if-later-progress` (2.2.7)
+
+Lets a task be inserted at the head of a quest players are already in (for example a level gate
+"Atteins le niveau d'aventure X") without sending them back to it.
+
+```yaml
+tasks:
+  niveau:
+    task: ...            # any objective type
+    skip-if-later-progress: true
+  parler_laura:
+    ...
+```
+
+When the quest starts (first start, login, reload), every task flagged `skip-if-later-progress: true`
+that is not completed yet is completed **silently** (no `on-complete` commands, no task rewards, no
+announcement) if any later task of the quest is completed or has progress. Otherwise the player goes
+through it normally. If the skip leaves nothing to do, the quest is completed.
+
+Note: a player still on the first original task with no progress at all is treated like a new
+player and goes through the flagged task.

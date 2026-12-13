@@ -21,4 +21,7 @@ public class TaskConfig {
     private ConfigurationSection rewards;
     // FoxWaypoints beacon of this step (hooks/foxwaypoints), null when absent.
     private ConfigurationSection waypoint;
+    // skip-if-later-progress: true → completed silently on quest start when a later task
+    // already has progress (task inserted at the head of a quest players are already in).
+    private boolean skipIfLaterProgress = false;
 }
