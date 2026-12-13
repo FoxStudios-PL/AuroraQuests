@@ -1079,3 +1079,44 @@ through it normally. If the skip leaves nothing to do, the quest is completed.
 
 Note: a player still on the first original task with no progress at all is treated like a new
 player and goes through the flagged task.
+
+## Daily combat tasks scaled to the player (2.3.0)
+
+### `filters.not-grey`: only mobs of the player's level count
+
+```yaml
+tasks:
+  chasse:
+    task: KILL_MOB          # also ENTITY_LOOT and DEAL_DAMAGE
+    display: "Tue {required} monstres de niveau {min_mob_level} ou plus"
+    args:
+      amount: 20
+      types: [ ... ]
+    filters:
+      not-grey: true
+```
+
+A mob is "grey" (too weak, does not count) when its level is below `playerLevel - gap`,
+`gap = base-gap + max(0, (playerLevel - start-level) / every)` (`config.yml` → `grey-mobs`,
+defaults 5 / 30 / 10). Mobs at or above the player's level always count. The mob level is read
+from its id with `grey-mobs.level-pattern` (default `_Niv(\d+)$`, MythicMobs internal name); a
+mob without level always counts. Player level = AuroraLevels.
+
+- `KILL_MOB` and `DEAL_DAMAGE` check the mob killed / hit. `ENTITY_LOOT` checks the mob that
+  dropped the item (MythicMobs drops included), counted when it drops.
+- Token `{min_mob_level}` in a task display: lowest level that counts for the viewing player.
+
+### `amount-mob-hp`: target that grows with the level
+
+`args.amount-mob-hp: 10` (without `amount`) sets the target to 10 × the GDD HP of a mob of the
+player's adventure level (`50 × (1+N/30)² × (1+0.024N) × (1+7(N−1)/119)`), read when the quest
+is loaded. For `DEAL_DAMAGE`: "deal the damage of 10 mobs of your level".
+
+### `args.reset-on-death: true`
+
+Any task: its progress starts over when the player dies ("kill 20 without dying").
+
+### `args.skill-only: true` (KILL_MOB)
+
+Only MythicMobs kills whose killing blow is a player-cast MythicMobs skill (a spell) count:
+the mob must have been hit by the player's skill within 1.5 s of its death.

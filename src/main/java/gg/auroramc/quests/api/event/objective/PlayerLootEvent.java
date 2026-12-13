@@ -25,12 +25,19 @@ public class PlayerLootEvent extends PlayerEvent {
     private final TypeId type;
     private final int amount;
     private final Source source;
+    // Mob that dropped the loot (entity loot only), null when unknown.
+    private final TypeId mob;
 
     public PlayerLootEvent(@NotNull Player who, TypeId type, int amount, @NotNull Source source) {
+        this(who, type, amount, source, null);
+    }
+
+    public PlayerLootEvent(@NotNull Player who, TypeId type, int amount, @NotNull Source source, TypeId mob) {
         super(who, !Bukkit.isPrimaryThread());
         this.type = type;
         this.amount = amount;
         this.source = source;
+        this.mob = mob;
     }
 
     public enum Source {

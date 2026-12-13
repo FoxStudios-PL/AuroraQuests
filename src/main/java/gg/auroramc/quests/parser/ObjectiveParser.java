@@ -52,6 +52,10 @@ public class ObjectiveParser {
             taskFilters.add(new YLevelFilter(config.getMinYLevel(), config.getMaxYLevel()));
         }
 
+        if (Boolean.TRUE.equals(config.getNotGrey())) {
+            taskFilters.add(new NotGreyFilter());
+        }
+
         if (config.getRequirements() != null) {
             taskFilters.add(new RequirementFilter(config.getRequirements()));
         }

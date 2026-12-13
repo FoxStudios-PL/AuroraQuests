@@ -51,12 +51,28 @@ public abstract class Objective extends EventBus {
     public Objective(Quest quest, ObjectiveDefinition definition, Profile.TaskDataWrapper data) {
         this.quest = quest;
         this.definition = definition;
-        this.target = definition.getArgs().getDouble("amount", 1);
         this.data = data;
+        this.target = resolveTarget(definition, data);
         this.filters = getFilters();
         if (this.filters == null) {
             this.filters = new ArrayList<>();
         }
+    }
+
+    /**
+     * {@code amount}, or with {@code amount-mob-hp: N} (and no fixed amount) N times the GDD HP of
+     * a mob of the player's adventure level, so a damage task stays worth N mobs at every level.
+     */
+    private static double resolveTarget(ObjectiveDefinition definition, Profile.TaskDataWrapper data) {
+        var args = definition.getArgs();
+        if (args == null) return 1;
+        double perMob = args.getDouble("amount-mob-hp", 0);
+        if (perMob > 0 && !args.contains("amount")) {
+            var player = data.profile().getPlayer();
+            int level = player != null ? gg.auroramc.quests.util.GreyMobs.playerLevel(player) : -1;
+            return Math.round(perMob * gg.auroramc.quests.util.GreyMobs.mobHp(Math.max(1, level)));
+        }
+        return args.getDouble("amount", 1);
     }
 
     protected <E extends Event> void onEvent(Class<E> event, Consumer<E> handler, EventPriority priority, boolean ignoreCancelled, boolean handleSubclass) {
@@ -187,6 +203,12 @@ public abstract class Objective extends EventBus {
         if (this.started) return;
         if (isCompleted()) return;
         this.activate();
+        // reset-on-death: true -> the task's progress starts over when the player dies.
+        if (definition.getArgs() != null && definition.getArgs().getBoolean("reset-on-death", false)) {
+            onEvent(org.bukkit.event.entity.PlayerDeathEvent.class, e -> {
+                if (e.getEntity() == data.profile().getPlayer() && !isCompleted()) resetProgress();
+            }, EventPriority.MONITOR);
+        }
         started = true;
         AuroraQuests.logger().debug("Started objective " + quest.getId() + "/" + getId() + " (" + getType() + ") for "
                 + data.profile().getPlayer().getName() + ", progress " + data.getProgress() + "/" + target);
@@ -284,7 +306,9 @@ public abstract class Objective extends EventBus {
         return Placeholder.execute(text,
                 Placeholder.of("{status}", status),
                 Placeholder.of("{current}", AuroraAPI.formatNumber(count)),
-                Placeholder.of("{required}", AuroraAPI.formatNumber(target))
+                Placeholder.of("{required}", AuroraAPI.formatNumber(target)),
+                // Lowest mob level that counts for this player (filters.not-grey), e.g. "niveau {min_mob_level} ou plus".
+                Placeholder.of("{min_mob_level}", gg.auroramc.quests.util.GreyMobs.minLevel(data.profile().getPlayer()))
         );
     }
 

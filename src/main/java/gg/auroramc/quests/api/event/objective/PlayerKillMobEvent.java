@@ -25,12 +25,19 @@ public class PlayerKillMobEvent extends PlayerEvent {
     private final TypeId mob;
     private final int amount;
     private final double level;
+    // True when the killing blow came from a player-cast MythicMobs skill (a spell).
+    private final boolean bySkill;
 
     public PlayerKillMobEvent(@NotNull Player who, TypeId mob, int amount, double level) {
+        this(who, mob, amount, level, false);
+    }
+
+    public PlayerKillMobEvent(@NotNull Player who, TypeId mob, int amount, double level, boolean bySkill) {
         super(who, !Bukkit.isPrimaryThread());
         this.mob = mob;
         this.amount = amount;
         this.level = level;
+        this.bySkill = bySkill;
     }
 
     public PlayerKillMobEvent(@NotNull Player who, TypeId mob) {
