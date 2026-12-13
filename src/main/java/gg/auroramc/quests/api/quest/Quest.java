@@ -167,6 +167,8 @@ public class Quest extends EventBus {
             recovery.start();
         }
 
+        skipPassedObjectives();
+
         if (definition.isLinearObjectives()) {
             startNextObjective();
         } else {
@@ -180,6 +182,12 @@ public class Quest extends EventBus {
         }
 
         started = true;
+
+        // A skipped head task can leave nothing to do (every later task already done but the
+        // quest never closed): finish it rather than leave it "in progress" with no listener.
+        if (!isCompleted() && !objectives.isEmpty() && objectives.stream().allMatch(Objective::isCompleted)) {
+            handleCompletion(null);
+        }
 
         return true;
     }
@@ -338,6 +346,28 @@ public class Quest extends EventBus {
             if (!((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f'))) return false;
         }
         return true;
+    }
+
+    /**
+     * Silently completes the tasks flagged {@code skip-if-later-progress} that the player has
+     * already gone past: a later task is completed or has progress. Lets a task be inserted at
+     * the head of a quest players are already in (a level gate, for instance) without sending
+     * them back to it, and without running its on-complete commands or rewards.
+     */
+    private void skipPassedObjectives() {
+        for (int i = 0; i < objectives.size(); i++) {
+            var objective = objectives.get(i);
+            if (!objective.getDefinition().isSkipIfLaterProgress() || objective.isCompleted()) continue;
+            for (int j = i + 1; j < objectives.size(); j++) {
+                var later = objectives.get(j);
+                if (later.isCompleted() || later.getProgress() > 0) {
+                    objective.complete(true);
+                    AuroraQuests.logger().debug("Skipped task " + pool.getId() + "/" + getId() + "/" + objective.getId()
+                            + " for " + data.profile().getPlayer().getName() + ": a later task already has progress");
+                    break;
+                }
+            }
+        }
     }
 
     private void startNextObjective() {

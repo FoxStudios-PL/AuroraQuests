@@ -27,6 +27,7 @@ public class ObjectiveParser {
                 .onComplete(config.getOnComplete())
                 .rewards(QuestParser.parseRewards(config.getRewards(), rewardFactory, context + " task " + id))
                 .waypoint(config.getWaypoint())
+                .skipIfLaterProgress(config.isSkipIfLaterProgress())
                 .build();
     }
 
