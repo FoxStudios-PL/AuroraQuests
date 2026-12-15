@@ -58,6 +58,7 @@ public class MessageConfig extends AuroraConfig {
     private String itemsMissing = "&cPlayer {player} doesn't have the required items for {quest}/{objective}.";
     private String deliverNoObjectives = "&cNo active DELIVER_ITEM objective matching {objective} in quest {quest} for {player}.";
     private String advancementGuiHint = "&aYour quests are in the &fprogress screen&a! Press &f&lL&r&a (or Esc → Advancements) to browse them.";
+    private String furnitureAlreadyCounted = "&cYou already used this one. Find another!";
     private String advancementLockedDescription = "&cLocked. Keep playing to unlock this quest.";
     private TimerFormatConfig timerFormat = new TimerFormatConfig();
     private ConfigurationSection custom;
@@ -222,6 +223,10 @@ public class MessageConfig extends AuroraConfig {
                     yaml.set("objective-not-active", "&cObjective {objective} of quest {quest} is not active for player {player}.");
                     yaml.set("objective-progressed", "&aObjective {quest}/{objective} of {player}: {current}/{required}.");
                     yaml.set("config-version", 9);
+                },
+                (yaml) -> {
+                    yaml.set("furniture-already-counted", "&cYou already used this one. Find another!");
+                    yaml.set("config-version", 10);
                 }
         );
     }

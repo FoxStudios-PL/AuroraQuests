@@ -738,6 +738,10 @@ block), kept in the player's quest data (`counted` section) and cleared when the
 reset or the quest is completed. A click that would not count (wrong furniture, filtered world, step
 already done) does not use the furniture up.
 
+Clicking a furniture that already counted shows the `furniture-already-counted` message of the
+messages file (red by default, at most once every 2 seconds per player and step). It is shared by
+every step that uses `unique`; leave it empty (`""`) to show nothing.
+
 > **Plugin:** Nexo.
 
 ### `CREATE_REALM`  LuxRealms
