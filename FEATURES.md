@@ -729,7 +729,14 @@ fouiller_os:
     amount: 1
     types: [ "skeletons_bones", "skeletons_rib_cage" ]   # optional  omit / leave empty for any furniture
     # mode: whitelist              # or blacklist
+    # unique: true                 # each furniture counts once (see below)
 ```
+
+`unique: true` makes each placed furniture count **once per player** for that step: clicking the
+same bush six times gives 1/6, not 6/6. The furniture is recognised by its position (world and
+block), kept in the player's quest data (`counted` section) and cleared when the step or quest is
+reset or the quest is completed. A click that would not count (wrong furniture, filtered world, step
+already done) does not use the furniture up.
 
 > **Plugin:** Nexo.
 

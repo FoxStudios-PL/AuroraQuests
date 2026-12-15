@@ -20,6 +20,8 @@ public class QuestData extends UserDataHolder {
     private final Map<String, Long> completedCount = Maps.newConcurrentMap();
     private final Map<String, Set<String>> questUnlocks = Maps.newConcurrentMap();
     private final Set<String> poolUnlocks = Sets.newConcurrentHashSet();
+    // pool -> quest -> task -> keys already counted (INTERACT_FURNITURE "unique: true": one furniture counts once)
+    private final Map<String, Map<String, Map<String, Set<String>>>> counted = Maps.newConcurrentMap();
     // Ordered tracking queue. Only the head is "visible" (placeholders, scoreboard, on-track commands).
     private final List<TrackedQuest> trackedQuests = new CopyOnWriteArrayList<>();
 
@@ -143,8 +145,27 @@ public class QuestData extends UserDataHolder {
         dirty.set(true);
     }
 
+    /**
+     * Remembers that {@code key} (e.g. a furniture position) was already counted for this task.
+     * Returns false if it was already there, so the caller must not count it again.
+     */
+    public boolean markCounted(String poolId, String questId, String taskId, String key) {
+        boolean added = counted.computeIfAbsent(poolId, k -> Maps.newConcurrentMap())
+                .computeIfAbsent(questId, k -> Maps.newConcurrentMap())
+                .computeIfAbsent(taskId, k -> Sets.newConcurrentHashSet())
+                .add(key);
+        if (added) dirty.set(true);
+        return added;
+    }
+
+    private void clearCounted(String poolId, String questId) {
+        var pool = counted.get(poolId);
+        if (pool != null) pool.remove(questId);
+    }
+
     public void completeQuest(String poolId, String questId) {
         completedQuests.computeIfAbsent(poolId, k -> new HashSet<>()).add(questId);
+        clearCounted(poolId, questId);
         dirty.set(true);
     }
 
@@ -152,6 +173,7 @@ public class QuestData extends UserDataHolder {
         var completesQuests = completedQuests.computeIfAbsent(poolId, k -> new HashSet<>());
         completesQuests.remove(questId);
         progression.computeIfAbsent(poolId, k -> Maps.newConcurrentMap()).remove(questId);
+        clearCounted(poolId, questId);
         // A full quest reset must also drop the manual-unlock flag, otherwise the
         // quest stays visible/unlocked forever. Only reached via Quest.reset().
         questUnlocks.computeIfAbsent(poolId, k -> Sets.newConcurrentHashSet()).remove(questId);
@@ -164,6 +186,10 @@ public class QuestData extends UserDataHolder {
         var progression = this.progression.computeIfAbsent(poolId, k -> Maps.newConcurrentMap()).get(questId);
         if (progression != null) {
             progression.remove(taskId);
+        }
+        var pool = counted.get(poolId);
+        if (pool != null && pool.get(questId) != null) {
+            pool.get(questId).remove(taskId);
         }
         dirty.set(true);
     }
@@ -180,6 +206,7 @@ public class QuestData extends UserDataHolder {
 
     public void clearPoolProgression(String poolId) {
         progression.remove(poolId);
+        counted.remove(poolId);
     }
 
     public void incrementCompletedCount(String poolId) {
@@ -246,6 +273,17 @@ public class QuestData extends UserDataHolder {
             completedCountSection.set(entry.getKey(), entry.getValue());
         }
 
+        // Keys already counted by "unique" objectives (additive section, ignored by older versions)
+        for (var poolEntry : counted.entrySet()) {
+            for (var questEntry : poolEntry.getValue().entrySet()) {
+                for (var taskEntry : questEntry.getValue().entrySet()) {
+                    if (taskEntry.getValue().isEmpty()) continue;
+                    data.set("counted." + poolEntry.getKey() + "." + questEntry.getKey() + "." + taskEntry.getKey(),
+                            new ArrayList<>(taskEntry.getValue()));
+                }
+            }
+        }
+
         // Tracked quest queue (ordered; head is the visible one)
         if (!trackedQuests.isEmpty()) {
             List<Map<String, String>> queue = new ArrayList<>(trackedQuests.size());
@@ -304,6 +342,24 @@ public class QuestData extends UserDataHolder {
 
         poolUnlocks.addAll(data.getStringList("pool_unlocks"));
 
+        var countedSection = data.getConfigurationSection("counted");
+        if (countedSection != null) {
+            for (var poolKey : countedSection.getKeys(false)) {
+                var poolSection = countedSection.getConfigurationSection(poolKey);
+                if (poolSection == null) continue;
+                for (var questKey : poolSection.getKeys(false)) {
+                    var questSection = poolSection.getConfigurationSection(questKey);
+                    if (questSection == null) continue;
+                    for (var taskKey : questSection.getKeys(false)) {
+                        var set = counted.computeIfAbsent(poolKey, k -> Maps.newConcurrentMap())
+                                .computeIfAbsent(questKey, k -> Maps.newConcurrentMap())
+                                .computeIfAbsent(taskKey, k -> Sets.newConcurrentHashSet());
+                        set.addAll(questSection.getStringList(taskKey));
+                    }
+                }
+            }
+        }
+
         var queue = data.getMapList("tracked.queue");
 
         if (!queue.isEmpty()) {
@@ -335,6 +391,7 @@ public class QuestData extends UserDataHolder {
         questUnlocks.keySet().removeIf(poolId -> !poolIds.contains(poolId));
         rolledQuests.keySet().removeIf(poolId -> !poolIds.contains(poolId));
         completedQuests.keySet().removeIf(poolId -> !poolIds.contains(poolId));
+        counted.keySet().removeIf(poolId -> !poolIds.contains(poolId));
         poolUnlocks.removeIf(poolId -> !poolIds.contains(poolId));
 
         for (var pool : pools) {
@@ -350,6 +407,10 @@ public class QuestData extends UserDataHolder {
 
             if (completedQuests.containsKey(pool.getId())) {
                 completedQuests.get(pool.getId()).removeIf(id -> !questIds.contains(id));
+            }
+
+            if (counted.containsKey(pool.getId())) {
+                counted.get(pool.getId()).keySet().removeIf(id -> !questIds.contains(id));
             }
         }
         trackedQuests.removeIf(tracked -> {
