@@ -9,8 +9,13 @@ import org.bukkit.event.EventPriority;
 
 public class InteractFurnitureObjective extends StringTypedObjective {
 
+    // "unique: true": each furniture (by its position) counts once per player for this task,
+    // so clicking the same bush six times does not complete a "6 bushes" step.
+    private final boolean unique;
+
     public InteractFurnitureObjective(Quest quest, ObjectiveDefinition definition, Profile.TaskDataWrapper data) {
         super(quest, definition, data);
+        this.unique = definition.getArgs() != null && definition.getArgs().getBoolean("unique", false);
     }
 
     @Override
@@ -23,6 +28,20 @@ public class InteractFurnitureObjective extends StringTypedObjective {
         // (empty types = any furniture). The location is the furniture's, so
         // world/region filters apply to where the furniture stands.
         var location = event.getLocation() != null ? event.getLocation() : event.getPlayer().getLocation();
-        progress(1, meta(location, event.getFurnitureId()));
+        var meta = meta(location, event.getFurnitureId());
+
+        if (unique && !isTrigger() && event.getLocation() != null && data != null) {
+            // Only remember furniture that would really count (filters passed, task still open),
+            // otherwise a click on a wrong bush or after the step would "use up" that furniture.
+            if (isCompleted() || !passesFilters(meta)) return;
+            if (!data.markCounted(key(event))) return;
+        }
+
+        progress(1, meta);
+    }
+
+    private static String key(PlayerInteractFurnitureEvent event) {
+        var l = event.getLocation();
+        return l.getWorld().getName() + ":" + l.getBlockX() + ":" + l.getBlockY() + ":" + l.getBlockZ();
     }
 }

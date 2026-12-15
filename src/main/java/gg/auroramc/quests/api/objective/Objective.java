@@ -200,6 +200,10 @@ public abstract class Objective extends EventBus {
         this.triggerListener = listener;
     }
 
+    protected boolean isTrigger() {
+        return triggerListener != null;
+    }
+
     public void progress(double progress, ObjectiveMeta meta) {
         if (triggerListener != null) {
             if (passesFilters(meta)) triggerListener.accept(meta);

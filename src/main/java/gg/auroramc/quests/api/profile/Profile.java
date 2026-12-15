@@ -154,6 +154,11 @@ public class Profile {
         public void resetProgress() {
             profile.getData().resetTaskProgress(poolId, questId, taskId);
         }
+
+        /** True the first time {@code key} is counted for this task, false afterwards. */
+        public boolean markCounted(String key) {
+            return profile.getData().markCounted(poolId, questId, taskId, key);
+        }
     }
 
 
