@@ -111,7 +111,15 @@ public class QuestData extends UserDataHolder {
     }
 
     public void setRolledQuests(String poolId, List<String> quests) {
-        rolledQuests.put(poolId, new PoolRollData(System.currentTimeMillis(), quests));
+        setRolledQuests(poolId, quests, List.of());
+    }
+
+    /**
+     * @param quests      every rolled quest (base roll then bonus quests)
+     * @param bonusQuests the bonus part of {@code quests}, granted by permission
+     */
+    public void setRolledQuests(String poolId, List<String> quests, List<String> bonusQuests) {
+        rolledQuests.put(poolId, new PoolRollData(System.currentTimeMillis(), quests, bonusQuests));
         completedQuests.computeIfAbsent(poolId, k -> Sets.newConcurrentHashSet()).clear();
         progression.computeIfAbsent(poolId, k -> Maps.newConcurrentMap()).clear();
         dirty.set(true);
@@ -234,6 +242,10 @@ public class QuestData extends UserDataHolder {
             var poolSection = rolledSection.createSection(entry.getKey());
             poolSection.set("time", entry.getValue().timestamp());
             poolSection.set("quests", entry.getValue().quests());
+            // Written only when there is one, so a player without bonus keeps the exact same data.
+            if (!entry.getValue().bonusQuests().isEmpty()) {
+                poolSection.set("bonus", entry.getValue().bonusQuests());
+            }
         }
 
         // Progression data
@@ -305,7 +317,9 @@ public class QuestData extends UserDataHolder {
             for (var key : rolledSection.getKeys(false)) {
                 var poolSection = rolledSection.getConfigurationSection(key);
                 var quests = poolSection.getStringList("quests");
-                rolledQuests.put(key, new PoolRollData(poolSection.getLong("time"), quests));
+                // "bonus" is absent from every roll saved before bonus quests existed: empty list.
+                var bonus = poolSection.getStringList("bonus");
+                rolledQuests.put(key, new PoolRollData(poolSection.getLong("time"), quests, bonus));
             }
         }
 

@@ -10,6 +10,7 @@ import gg.auroramc.quests.api.event.QuestPoolLevelUpEvent;
 import gg.auroramc.quests.api.profile.Profile;
 import gg.auroramc.quests.api.quest.Quest;
 import gg.auroramc.quests.api.quest.QuestTracker;
+import gg.auroramc.quests.util.BonusQuests;
 import gg.auroramc.quests.util.ChatUtil;
 import gg.auroramc.quests.util.QuestRollSelector;
 import gg.auroramc.quests.util.RewardUtil;
@@ -94,6 +95,15 @@ public class QuestPool {
     public boolean isRolledQuest(Quest quest) {
         var rollData = profile.getData().getPoolRollData(getId());
         return rollData != null && rollData.quests().contains(quest.getId());
+    }
+
+    /**
+     * Whether this rolled quest was granted by {@code bonus-quests:} (permission) in the current
+     * roll. Always false for a global pool and for rolls saved before bonus quests existed.
+     */
+    public boolean isBonusQuest(Quest quest) {
+        var rollData = profile.getData().getPoolRollData(getId());
+        return rollData != null && rollData.isBonus(quest.getId());
     }
 
     public List<Quest> getNotCompletedQuests() {
@@ -247,9 +257,14 @@ public class QuestPool {
         if (!isUnlocked()) return;
         var definition = pool.getDefinition();
         var difficulties = definition.getDifficulties();
+        // Bonus quests (bonus-quests:, granted by permission): read once, at roll time. A player
+        // who gets or loses the permission during the period sees the change at the next roll.
+        var player = profile.getPlayer();
+        var bonusQuotas = BonusQuests.quotasFor(definition.getBonusQuests(), player::hasPermission);
 
         var questsToSelectFrom = quests.values().stream()
-                .filter(q -> difficulties.containsKey(q.getDefinition().getDifficulty()) && (q.canStart() || q.getDefinition().getRequirements().isAlwaysShowInMenu()))
+                .filter(q -> (difficulties.containsKey(q.getDefinition().getDifficulty()) || bonusQuotas.containsKey(q.getDefinition().getDifficulty()))
+                        && (q.canStart() || q.getDefinition().getRequirements().isAlwaysShowInMenu()))
                 .toList();
 
         AuroraQuests.logger().debug("Picking quests from pool " + definition.getId() + " for player " + profile.getPlayer().getName() + " with " + questsToSelectFrom.size() + " quests");
@@ -274,8 +289,27 @@ public class QuestPool {
                         + profile.getPlayer().getName() + ": " + count
                         + " quest(s) picked despite sharing a tag. The pool is too small or its tags too broad."));
 
+        // Bonus draw, after the base one so the base roll stays exactly what it was without bonus:
+        // never a quest already picked, and the tags of the base roll count as used.
+        var basePicked = pickedQuests.values().stream().flatMap(List::stream).toList();
+        var bonusPicked = QuestRollSelector.selectBonus(pickableQuests, bonusQuotas, basePicked, definition.isAvoidDuplicateTags(),
+                quest -> quest.getDefinition().getTags(),
+                (difficulty, count) -> AuroraQuests.logger().debug("Pool " + definition.getId()
+                        + " could not fill bonus difficulty " + difficulty + " without reusing a tag for player "
+                        + profile.getPlayer().getName() + ": " + count + " bonus quest(s) picked despite sharing a tag."));
+
         var data = profile.getData();
-        var questIds = pickedQuests.values().stream().flatMap(List::stream).map(Quest::getId).toList();
+        var bonusIds = bonusPicked.values().stream().flatMap(List::stream).map(Quest::getId).toList();
+        var questIds = new ArrayList<String>(basePicked.size() + bonusIds.size());
+        basePicked.forEach(q -> questIds.add(q.getId()));
+        questIds.addAll(bonusIds);
+
+        int bonusWanted = bonusQuotas.values().stream().mapToInt(Integer::intValue).sum();
+        if (bonusIds.size() < bonusWanted) {
+            AuroraQuests.logger().warning("Pool " + definition.getId() + ": only " + bonusIds.size() + " of " + bonusWanted
+                    + " bonus quest(s) could be rolled for " + profile.getPlayer().getName()
+                    + " (" + bonusQuotas + "): not enough quests of that difficulty left after the base roll.");
+        }
 
         if (data.getPoolRollData(getId()) != null) {
             clearTrackingIfNeeded(data);
@@ -284,13 +318,14 @@ public class QuestPool {
             }
         }
 
-        data.setRolledQuests(getId(), questIds);
+        data.setRolledQuests(getId(), List.copyOf(questIds), bonusIds);
 
         for (var quest : getActiveQuests()) {
             quest.start();
         }
 
-        AuroraQuests.logger().debug("Rolled quests for player " + profile.getPlayer().getName() + " in pool " + definition.getId() + ": " + String.join(", ", questIds));
+        AuroraQuests.logger().debug("Rolled quests for player " + profile.getPlayer().getName() + " in pool " + definition.getId() + ": " + String.join(", ", questIds)
+                + (bonusIds.isEmpty() ? "" : " (bonus: " + String.join(", ", bonusIds) + ")"));
 
         Bukkit.getPluginManager().callEvent(new gg.auroramc.quests.api.event.QuestPoolReRolledEvent(profile.getPlayer(), this));
 

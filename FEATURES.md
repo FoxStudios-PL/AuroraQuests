@@ -1217,3 +1217,33 @@ sauter_medor:
   args:
     amount: 20
 ```
+
+## Bonus quests by permission: `bonus-quests` + `bonus-display-area` (2.5.0)
+
+A timed-random pool (e.g. `daily`) can give some players more quests than its `difficulties:`
+quotas, by permission:
+
+```yaml
+# quest_pools/daily/config.yml
+bonus-quests:
+  - permission: aurora.quests.daily.bonus.1
+    difficulty: normale   # difficulty the extra quest is drawn from
+    amount: 1             # optional, default 1
+
+menu:
+  display-area: [ 10, 12, 14, 16 ]
+  bonus-display-area: [ 22 ]   # optional: slots of the bonus quests
+```
+
+- Every entry whose permission the player holds adds `amount` quests of `difficulty`; entries stack.
+- The bonus quests are drawn at the same roll as the others, **after** the base roll, which is
+  left exactly as it was: never the same quest twice, and with `avoid-duplicate-tags: true` the
+  tags of the base roll count as used (same fallback as the base roll if the pool is too small).
+- The permission is read **at roll time**. A player who gets it during the period receives his
+  bonus quest at the next roll; a player who loses it keeps the current one until the next roll.
+- The roll stores the bonus part under `rolled.<pool>.bonus` in the player data. That key is only
+  written when there is a bonus, and an absent key means "no bonus": existing data is untouched.
+- Menu: with `bonus-display-area`, the bonus quests go to those slots (same on every page, outside
+  pagination); a bonus slot with no quest is left untouched so the filler or a custom item shows.
+  Without it, bonus quests are listed with the others in `display-area`.
+- Without `bonus-quests` (or without the permission), nothing changes.
