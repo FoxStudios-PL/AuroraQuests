@@ -1131,3 +1131,89 @@ Any task: its progress starts over when the player dies ("kill 20 without dying"
 
 Only MythicMobs kills whose killing blow is a player-cast MythicMobs skill (a spell) count:
 the mob must have been hit by the player's skill within 1.5 s of its death.
+
+## Step effects (`effets:`) and the JUMP objective (2.4.0)
+
+A task can carry an `effets:` block: what the step shows **to the player who is at it, and to
+nobody else**, drawn by the plugin through the server API. No command is run, so nothing is
+echoed to the console or to the operators' chat ("Displaying particle..."), and other players
+never see it.
+
+```yaml
+tasks:
+  suivre_traces:
+    task: RUN_COMMAND          # any objective
+    effets:
+      jusqu-a: vaincre_louveteaux   # optional: stays on until this later task is completed
+      traces:                       # a path on the ground
+        sang:
+          monde: worlds_edynn
+          points: ["-10401.5 -9708", "-10399 -9718", "-10406.5 -9776"]   # "x z" or "x y z"
+          pas: 2                    # one spot every 2 blocks
+          quinconce: 0.45           # spots shifted left then right, like footsteps
+          sol: hauteur              # put on the highest solid block (leaves ignored), or: aucun
+          hauteur: 0.15             # lift above the ground
+          particule: dust
+          couleur: "#8C0505"
+          taille: 1.3
+          nombre: 4
+          ecart: [0.25, 0.02, 0.25]
+          periode: 20               # ticks (counted in steps of 10)
+          distance: 48              # only spots this close to the player are drawn
+      particules:                   # a burst at one place
+        gouttes:
+          monde: worlds_edynn
+          position: "-10404.5 8.9 -9778.5"
+          particule: dust
+          couleur: "#990000"
+          taille: 0.8
+          nombre: 3
+          ecart: [0.25, 0.3, 0.25]
+      hologrammes:                  # a text shown to this player only
+        tobin:
+          monde: worlds_edynn
+          position: "-10404.5 10.4 -9778.5"
+          lignes: ["&fᴘɴᴊ", "<#C98A4B>Tobin", "&8~ <#c2c2c2>Éclaireur blessé &8~"]
+          echelle: 1.25
+          luminosite: 15
+          ombre: true
+          fond: transparent         # or "#AARRGGBB"
+      au-debut:                     # once, when the player reaches the step
+        titre: "<#FFD968><b>MÉDOR TE SUIT"
+        sous-titre: "<#FFF5A1>Promène-le dans Lysval"
+        fondu-entree: 8
+        duree: 50
+        fondu-sortie: 16
+        actionbar: "<#FFF5A1>Nouvelle étape"
+        son: "orylium_sounds:collect"
+        volume: 1.0
+        pitch: 1.2
+        delai: 0
+```
+
+- **Who sees it.** Particles go through `Player#spawnParticle` (that player only). A hologram is
+  a `TextDisplay` spawned hidden (`setVisibleByDefault(false)`, not persistent) and shown with
+  `Player#showEntity` to each player at the step, then hidden when he leaves it.
+- **When.** Lasting effects (traces, particles, holograms) run while the step is the current
+  one, or until the task named by `jusqu-a` is completed. `au-debut` plays when the player
+  reaches the step in his session (previous task completed, or first start of the quest), never
+  again on a reconnect or a shard switch.
+- **Cost.** One global timer every 10 ticks hands each online player to his own scheduler
+  (Folia); only the quests in progress are read, only spots within `distance` are drawn, and
+  the ground height of each trace spot is read once and cached.
+- **Several shards.** Nothing is stored: everything is derived from the step the player is
+  at, which Aurora already shares between shards. On arrival the effects come back as soon as
+  the profile is loaded (FoxNexus `PlayerSyncReadyEvent` in network mode).
+
+### JUMP
+
+Counts the player's jumps while the task is active (`PlayerJumpEvent`). The count is quest
+progress, so it follows the player to another shard, unlike the vanilla jump statistic.
+
+```yaml
+sauter_medor:
+  task: JUMP
+  display: "{status} Saute 20 fois avec &#FFF5A1Médor &#c2c2c2[{current}/{required}]"
+  args:
+    amount: 20
+```

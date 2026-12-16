@@ -24,4 +24,6 @@ public class ObjectiveDefinition {
     private final LinkedHashMap<String, Reward> rewards;
     private final ConfigurationSection waypoint;
     private final boolean skipIfLaterProgress;
+    // effets: of this step, never null (StepEffects.NONE when the task has none).
+    private final gg.auroramc.quests.effects.StepEffects effects;
 }

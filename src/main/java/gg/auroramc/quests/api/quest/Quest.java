@@ -82,6 +82,7 @@ public class Quest extends EventBus {
 
                 if (definition.isLinearObjectives()) {
                     startNextObjective();
+                    announceCurrentStep();
                 }
 
                 refreshScoreboard();
@@ -169,8 +170,13 @@ public class Quest extends EventBus {
 
         skipPassedObjectives();
 
+        // First real start of a global quest (not the restart of every login): its first step's
+        // au-debut effects are played, like any later step's.
+        boolean firstStart = pool.isGlobal() && !data.isUnlocked() && !isCompleted();
+
         if (definition.isLinearObjectives()) {
             startNextObjective();
+            if (firstStart) announceCurrentStep();
         } else {
             for (var obj : objectives) {
                 obj.start();
@@ -540,6 +546,15 @@ public class Quest extends EventBus {
                 CommandDispatcher.dispatch(player, command, placeholders);
             }
         }
+    }
+
+    /** effets: au-debut of the step the player has just reached (titles, sound, lasting effects at once). */
+    private void announceCurrentStep() {
+        if (isCompleted() || objectives.isEmpty()) return;
+        var current = objectives.get(getCurrentObjectiveIndex());
+        if (current.isCompleted()) return;
+        var manager = AuroraQuests.getInstance().getQuestEffectsManager();
+        if (manager != null) manager.onStepStarted(data.profile().getPlayer(), current);
     }
 
     public int getCurrentObjectiveIndex() {

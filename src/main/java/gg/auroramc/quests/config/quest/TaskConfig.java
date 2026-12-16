@@ -24,4 +24,7 @@ public class TaskConfig {
     // skip-if-later-progress: true → completed silently on quest start when a later task
     // already has progress (task inserted at the head of a quest players are already in).
     private boolean skipIfLaterProgress = false;
+    // effets: what this step shows to its player only (traces, particles, holograms, title and
+    // sound when the step starts), drawn by effects/QuestEffectsManager. Null when absent.
+    private ConfigurationSection effets;
 }
