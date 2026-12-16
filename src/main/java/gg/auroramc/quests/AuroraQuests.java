@@ -67,6 +67,7 @@ public class AuroraQuests extends AuroraQuestsPlugin implements Listener {
     private QuestBookManager questBookManager;
     private QuestScoreboardManager scoreboardManager;
     private AdvancementGuiManager advancementGuiManager;
+    private gg.auroramc.quests.effects.QuestEffectsManager questEffectsManager;
 
     private BukkitEventBus bukkitEventBus;
 
@@ -122,6 +123,11 @@ public class AuroraQuests extends AuroraQuestsPlugin implements Listener {
         // no-op handlers, no scheduled task, no NMS class touched).
         advancementGuiManager = new AdvancementGuiManager(this);
         Bukkit.getPluginManager().registerEvents(advancementGuiManager, this);
+
+        // effets: of the quest steps (particles, holograms, titles shown to their player only).
+        questEffectsManager = new gg.auroramc.quests.effects.QuestEffectsManager(this);
+        Bukkit.getPluginManager().registerEvents(questEffectsManager, this);
+        questEffectsManager.start();
 
         commandManager = new CommandManager(this);
         commandManager.reload();
@@ -192,6 +198,10 @@ public class AuroraQuests extends AuroraQuestsPlugin implements Listener {
             pools.add(PoolParser.parse(pool, poolManager.getRewardFactory()));
         }
 
+        if (questEffectsManager != null) {
+            questEffectsManager.reload();
+        }
+
         poolManager.reload(pools);
 
         reloadUnlockTask();
@@ -212,6 +222,10 @@ public class AuroraQuests extends AuroraQuestsPlugin implements Listener {
 
     @Override
     public void onDisable() {
+        if (questEffectsManager != null) {
+            questEffectsManager.shutdown();
+        }
+
         if (advancementGuiManager != null) {
             advancementGuiManager.shutdown();
         }
@@ -282,6 +296,7 @@ public class AuroraQuests extends AuroraQuestsPlugin implements Listener {
         ObjectiveFactory.registerObjective(ObjectiveType.BREAK_ITEM, BreakItemObjective.class);
         ObjectiveFactory.registerObjective(ObjectiveType.TRAVEL, TravelObjective.class);
         ObjectiveFactory.registerObjective(ObjectiveType.PLAY_TIME, PlayTimeObjective.class);
+        ObjectiveFactory.registerObjective(ObjectiveType.JUMP, JumpObjective.class);
         ObjectiveFactory.registerObjective(ObjectiveType.EPICCRAFTINGS_CRAFT, EpicCraftObjective.class);
         ObjectiveFactory.registerObjective(ObjectiveType.PLACE_FURNITURE, PlaceFurnitureObjective.class);
         ObjectiveFactory.registerObjective(ObjectiveType.INTERACT_FURNITURE, InteractFurnitureObjective.class);

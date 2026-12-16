@@ -5,6 +5,7 @@ import gg.auroramc.aurora.api.reward.RewardFactory;
 import gg.auroramc.quests.api.objective.ObjectiveDefinition;
 import gg.auroramc.quests.api.objective.filter.*;
 import gg.auroramc.quests.config.quest.FilterConfig;
+import gg.auroramc.quests.effects.StepEffects;
 import gg.auroramc.quests.config.quest.TaskConfig;
 import gg.auroramc.quests.hooks.HookManager;
 import gg.auroramc.quests.hooks.worldguard.WorldGuardHook;
@@ -28,6 +29,7 @@ public class ObjectiveParser {
                 .rewards(QuestParser.parseRewards(config.getRewards(), rewardFactory, context + " task " + id))
                 .waypoint(config.getWaypoint())
                 .skipIfLaterProgress(config.isSkipIfLaterProgress())
+                .effects(StepEffects.parse(config.getEffets(), context + " task " + id))
                 .build();
     }
 

@@ -96,6 +96,7 @@ public class ItemRecoveryParser {
                 .onProgress(List.of())
                 .onComplete(List.of())
                 .rewards(new LinkedHashMap<>())
+                .effects(gg.auroramc.quests.effects.StepEffects.NONE)
                 .build();
 
         return ItemRecoveryDefinition.builder()
