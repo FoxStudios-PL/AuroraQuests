@@ -1260,9 +1260,20 @@ line (`on-complete`, `on-progress`, `on-start`, command rewards):
 | `[marque] ajouter q14_combat` / `[marque] retirer q14_piste` (several allowed) | `tag … add/remove` |
 | `[retirer-objets] mythicmobs:q14_clochette 1 nexo:cuir_tanne 2 cmd:880222 4` (no amount = all, fewer is fine) | `clear …` |
 | `[son] orylium_sounds:collect 1 1.2` (resource-pack sounds too) | `execute at … run playsound` |
-| `[particule] cloud 25 0.6 0.4 0.6 0.05` (at the player, plain particles only) | `execute at … run particle` |
+| `[particule] cloud 25 0.6 0.4 0.6 0.05` (count, spread x y z, speed; seen by the player alone) | `execute at … run particle` |
+| `[particule] dust 30 0.4 0.4 0.4 0 couleur=#FF77AA taille=1.2 devant=2` (2.6.1 options, see below) | `execute … anchored eyes … ^ ^ ^2` |
 
 AuroraLib's own `[actionbar]`, `[message]`, `[permission]` and `[take-items]` stay available.
+
+`[particule]` options (2.6.1), all optional, in any order after the numbers:
+
+| Option | Effect |
+|---|---|
+| `couleur=#RRGGBB` | colour of `dust` (white by default) |
+| `taille=1.2` | size of `dust` |
+| `objet=bone` | material of `item` and block particles (`block`, `falling_dust`…) |
+| `devant=2` | that many blocks in front of the eyes, like `anchored eyes … ^ ^ ^2` |
+| `hauteur=1` | height above the feet when `devant` is absent (1 by default) |
 
 ### `/quests action <player> <line>`
 
