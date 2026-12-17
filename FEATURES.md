@@ -1178,6 +1178,7 @@ tasks:
           luminosite: 15
           ombre: true
           fond: transparent         # or "#AARRGGBB"
+          pour-toujours: false      # true: stays after the step and after the quest (2.5.2)
       au-debut:                     # once, when the player reaches the step
         titre: "<#FFD968><b>MÉDOR TE SUIT"
         sous-titre: "<#FFF5A1>Promène-le dans Lysval"
@@ -1195,7 +1196,10 @@ tasks:
   a `TextDisplay` spawned hidden (`setVisibleByDefault(false)`, not persistent) and shown with
   `Player#showEntity` to each player at the step, then hidden when he leaves it.
 - **When.** Lasting effects (traces, particles, holograms) run while the step is the current
-  one, or until the task named by `jusqu-a` is completed. `au-debut` plays when the player
+  one, or until the task named by `jusqu-a` is completed. A hologram with `pour-toujours: true`
+  appears when the player reaches its step and then stays for him for good: later steps, quest
+  finished, reconnections and shard switches included (2.5.2). It is gone again only if the
+  quest is reset. Used for the name plate (« ᴘɴᴊ » + name) of quest NPCs that stay once met. `au-debut` plays when the player
   reaches the step in his session (previous task completed, or first start of the quest), never
   again on a reconnect or a shard switch.
 - **Cost.** One global timer every 10 ticks hands each online player to his own scheduler

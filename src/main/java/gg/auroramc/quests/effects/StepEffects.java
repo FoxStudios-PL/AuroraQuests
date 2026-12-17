@@ -21,7 +21,7 @@ import java.util.Locale;
  *   jusqu-a: vaincre_louveteaux    # optional: stays on until this later task is done
  *   traces:      { id: { monde, points, pas, quinconce, sol, ...particle } }
  *   particules:  { id: { monde, position, ...particle } }
- *   hologrammes: { id: { monde, position, lignes, echelle, ... } }
+ *   hologrammes: { id: { monde, position, lignes, echelle, pour-toujours, ... } }
  *   au-debut:    { titre, sous-titre, actionbar, son, volume, pitch, ... }
  * </pre>
  *
@@ -63,7 +63,14 @@ public record StepEffects(
 
     public record Hologram(String id, String world, double x, double y, double z, List<String> lines, float scale,
                            int brightness, boolean shadow, boolean seeThrough, Color background,
-                           Display.Billboard billboard, double distance) {
+                           Display.Billboard billboard, double distance, boolean forever) {
+    }
+
+    /** The holograms marked {@code pour-toujours}: still shown after the step and the quest are done. */
+    public StepEffects foreverOnly() {
+        var kept = holograms.stream().filter(Hologram::forever).toList();
+        if (kept.isEmpty()) return null;
+        return new StepEffects(null, List.of(), List.of(), kept, null);
     }
 
     public record OnStart(String title, String subtitle, int fadeIn, int stay, int fadeOut, String actionbar,
@@ -132,7 +139,8 @@ public record StepEffects(
                         h.getBoolean("voir-a-travers", false),
                         parseArgb(h.getString("fond", "transparent")),
                         billboard,
-                        h.getDouble("distance", 48)));
+                        h.getDouble("distance", 48),
+                        h.getBoolean("pour-toujours", false)));
             }
         }
 

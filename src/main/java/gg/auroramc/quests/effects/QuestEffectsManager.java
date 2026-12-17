@@ -37,7 +37,8 @@ import java.util.concurrent.ConcurrentHashMap;
  * to its viewers only, {@link Player#showTitle} and {@link Player#playSound}. No command is run,
  * so nothing reaches the console or the operators' chat.
  * <p>
- * Nothing is stored: every cycle the wanted effects are read from the step each quest is at.
+ * Nothing is stored: every cycle the wanted effects are read from the step each quest is at
+ * (and, for {@code pour-toujours} holograms, from the steps already passed and the quests done).
  * A player whose profile is not loaded yet (shard switch: Aurora loads it at FoxNexus'
  * PlayerSyncReadyEvent) gets nothing until it is, then everything comes back by itself.
  * <p>
@@ -186,8 +187,14 @@ public final class QuestEffectsManager implements Listener {
         var out = new ArrayList<StepEffects>();
         for (QuestPool pool : profile.getQuestPools()) {
             for (Quest quest : pool.getQuests()) {
-                if (quest.isCompleted() || !quest.isStarted()) continue;
+                if (quest.isCompleted()) {
+                    // pour-toujours holograms of every step stay once the quest is done
+                    for (var objective : quest.getObjectives()) addForever(objective.getDefinition().getEffects(), out);
+                    continue;
+                }
+                if (!quest.isStarted()) continue;
                 collect(quest, out);
+                collectForever(quest, out);
             }
         }
         return out;
@@ -219,6 +226,32 @@ public final class QuestEffectsManager implements Listener {
                 }
             }
         }
+    }
+
+    /**
+     * pour-toujours holograms of the steps the player has already passed in a running quest
+     * (the current step's are already in {@link #collect}). A step is passed once completed;
+     * in a linear quest, every step before the current one.
+     */
+    static void collectForever(Quest quest, List<StepEffects> out) {
+        var objectives = quest.getObjectives();
+        if (objectives.isEmpty()) return;
+        if (!quest.getDefinition().isLinearObjectives()) {
+            for (var objective : objectives) {
+                if (objective.isCompleted()) addForever(objective.getDefinition().getEffects(), out);
+            }
+            return;
+        }
+        int current = quest.getCurrentObjectiveIndex();
+        for (int i = 0; i < current && i < objectives.size(); i++) {
+            addForever(objectives.get(i).getDefinition().getEffects(), out);
+        }
+    }
+
+    private static void addForever(StepEffects effects, List<StepEffects> out) {
+        if (effects == null) return;
+        var forever = effects.foreverOnly();
+        if (forever != null) out.add(forever);
     }
 
     private void drawTrace(Player player, StepEffects.Trace trace) {
