@@ -31,7 +31,7 @@ paperweight.reobfArtifactConfiguration = io.papermc.paperweight.userdev.ReobfArt
 
 group = "gg.auroramc"
 // Suffixed so the 26.2 artifact is never mistaken for the 1.21.11 one built from main.
-version = "2.5.2-26.2"
+version = "2.6.0-26.2"
 
 java {
     toolchain {
@@ -170,6 +170,8 @@ tasks.withType<ShadowJar> {
 
 tasks.processResources {
     filteringCharset = "UTF-8"
+    // Without this input Gradle reuses a cached plugin.yml and the jar announces an old version.
+    inputs.property("version", project.version)
     filesMatching("plugin.yml") {
         expand("version" to project.version)
     }

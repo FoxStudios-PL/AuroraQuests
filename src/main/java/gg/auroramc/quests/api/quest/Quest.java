@@ -70,6 +70,10 @@ public class Quest extends EventBus {
                 this.publish(EventType.TASK_COMPLETED, objective);
                 notifyAdvancementGui();
 
+                // effets: a-la-fin (title, sound, tags) before the on-complete commands
+                var effectsManager = AuroraQuests.getInstance().getQuestEffectsManager();
+                if (effectsManager != null) effectsManager.onStepCompleted(data.profile().getPlayer(), objective);
+
                 if (!objective.getDefinition().getOnComplete().isEmpty()) {
                     var pl = Placeholder.of("{player}", data.profile().getPlayer().getName());
                     for (var command : objective.getDefinition().getOnComplete()) {

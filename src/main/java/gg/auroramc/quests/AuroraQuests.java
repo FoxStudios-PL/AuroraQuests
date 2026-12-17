@@ -125,6 +125,7 @@ public class AuroraQuests extends AuroraQuestsPlugin implements Listener {
         Bukkit.getPluginManager().registerEvents(advancementGuiManager, this);
 
         // effets: of the quest steps (particles, holograms, titles shown to their player only).
+        gg.auroramc.quests.effects.QuestActions.register();
         questEffectsManager = new gg.auroramc.quests.effects.QuestEffectsManager(this);
         Bukkit.getPluginManager().registerEvents(questEffectsManager, this);
         questEffectsManager.start();

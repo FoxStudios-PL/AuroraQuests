@@ -112,16 +112,35 @@ public final class QuestEffectsManager implements Listener {
         var effects = objective.getDefinition().getEffects();
         if (effects == null) return;
         var start = effects.onStart();
+        playMoment(player, start);
+        if (effects.hasLasting()) {
+            player.getScheduler().run(plugin, t -> refresh(player), null);
+        }
+    }
+
+    /**
+     * Called by {@link Quest} when the player completes a task in this session, before its
+     * on-complete commands: {@code a-la-fin} (title, sound, tags). Never replayed.
+     */
+    public void onStepCompleted(Player player, Objective objective) {
+        if (player == null || objective == null) return;
+        var effects = objective.getDefinition().getEffects();
+        if (effects == null) return;
+        playMoment(player, effects.onEnd());
+    }
+
+    /** Tags at once (later checks may need them), the rest after its delay. */
+    private void playMoment(Player player, StepEffects.OnStart start) {
         if (start != null) {
+            if (start.hasTags()) {
+                QuestActions.onPlayer(player, () -> QuestActions.applyTags(player, start.addTags(), start.removeTags()));
+            }
             Runnable show = () -> playStart(player, start);
             if (start.delayTicks() > 0) {
                 player.getScheduler().runDelayed(plugin, t -> show.run(), null, start.delayTicks());
             } else {
                 player.getScheduler().run(plugin, t -> show.run(), null);
             }
-        }
-        if (effects.hasLasting()) {
-            player.getScheduler().run(plugin, t -> refresh(player), null);
         }
     }
 

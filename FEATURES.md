@@ -1222,6 +1222,58 @@ sauter_medor:
     amount: 20
 ```
 
+## No more vanilla console commands in quests (2.6.0)
+
+Vanilla commands run by the console (`title`, `playsound`, `particle`, `tag`, `clear`) are echoed
+to every operator (« [Server : …] ») and to the console. 2.6.0 gives each of them a native
+replacement that goes through the server API, to the player alone.
+
+### `effets: a-la-fin:` and tags in `au-debut` / `a-la-fin`
+
+`a-la-fin` takes the keys of `au-debut` (titre, sous-titre, fondu-entree, duree, fondu-sortie,
+actionbar, son, volume, pitch, delai) and plays once when the task is completed in the
+player's session, before its `on-complete` commands. Both moments also take player tags,
+applied at once (before anything that may test them), the delay applies to the rest only:
+
+```yaml
+vaincre_pouletto:
+  effets:
+    a-la-fin:
+      titre: "&#FFD968&lMONTURE DÉBLOQUÉE"
+      sous-titre: "&#FFF5A1Pouletto est à toi."
+      son: orylium_sounds:collect
+      marques-retirer: [q14_combat]
+      marques-ajouter: [q14_retour]
+```
+
+Tags are vanilla scoreboard tags (MythicMobs `hastag` reads them); FoxNexus' `scoreboard-tags`
+module carries them between shards.
+
+### Action lines
+
+Registered in AuroraLib's command dispatcher, so they work wherever AuroraQuests runs a command
+line (`on-complete`, `on-progress`, `on-start`, command rewards):
+
+| Line | Replaces |
+|---|---|
+| `[titre] Titre \| Sous-titre \| 8 50 16` (sub-title and times optional) | `title … times/subtitle/title` |
+| `[marque] ajouter q14_combat` / `[marque] retirer q14_piste` (several allowed) | `tag … add/remove` |
+| `[retirer-objets] mythicmobs:q14_clochette 1 nexo:cuir_tanne 2 cmd:880222 4` (no amount = all, fewer is fine) | `clear …` |
+| `[son] orylium_sounds:collect 1 1.2` (resource-pack sounds too) | `execute at … run playsound` |
+| `[particule] cloud 25 0.6 0.4 0.6 0.05` (at the player, plain particles only) | `execute at … run particle` |
+
+AuroraLib's own `[actionbar]`, `[message]`, `[permission]` and `[take-items]` stay available.
+
+### `/quests action <player> <line>`
+
+Runs one action line for a player from the console or another plugin (LuxDialogues,
+MythicMobs `command{}`), e.g. `aquest action %player_name% [retirer-objets] mythicmobs:q14_clochette 1`.
+A plugin command: nothing is echoed. Silent when the player is not on this shard. Permission
+`aurora.quests.admin.action`.
+
+In MythicMobs, prefer the native mechanics, which need no command at all: `sound{}` and
+`particles{}` with an `audience`, `title{}`, `actionmessage{}`, `addtag` / `removetag`.
+
 ## Bonus quests by permission: `bonus-quests` + `bonus-display-area` (2.5.0)
 
 A timed-random pool (e.g. `daily`) can give some players more quests than its `difficulties:`

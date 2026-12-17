@@ -385,6 +385,18 @@ public class QuestsCommand extends BaseCommand {
         }
     }
 
+    @Subcommand("action")
+    @Description("Runs one action line for a player ([titre], [marque], [retirer-objets], [son], [particule], ...) without a vanilla command")
+    @CommandCompletion("@players")
+    @CommandPermission("aurora.quests.admin.action")
+    public void onAction(CommandSender sender, String targetName, String line) {
+        // Silent when the player is on another shard (or offline): the line is for him alone.
+        Player target = Bukkit.getPlayerExact(targetName);
+        if (target == null) return;
+        gg.auroramc.aurora.api.command.CommandDispatcher.dispatch(target, line,
+                Placeholder.of("{player}", target.getName()));
+    }
+
     @Subcommand("notify")
     @Description("Toggles the quest book 'new quest' notification for a player")
     @CommandCompletion("@players true|false")
