@@ -31,6 +31,7 @@ import java.util.function.BiConsumer;
  * [retirer-objets] mythicmobs:q14_clochette 1  (nexo:id, cmd:880222 ; no amount = all)
  * [son] orylium_sounds:collect 1 1.2           (resource-pack sounds too)
  * [particule] cloud 25 0.6 0.4 0.6 0.05        (at the player, seen by him alone)
+ * [particule] dust 30 0.4 0.4 0.4 0 couleur=#FF77AA taille=1.2 devant=2
  * </pre>
  */
 public final class QuestActions {
@@ -173,19 +174,55 @@ public final class QuestActions {
 
     // --- [particule] ---------------------------------------------------------------------
 
+    /**
+     * {@code [particule] <type> [nombre dx dy dz vitesse] [couleur=#RRGGBB] [taille=1] [objet=bone]
+     * [devant=2] [hauteur=1]}: seen by the player alone. Without devant, at the player (hauteur
+     * above his feet, 1 by default); with devant, that many blocks in front of his eyes.
+     */
     static void particle(Player player, String content) {
-        var w = new ArrayList<>(List.of(content.split("\\s+")));
-        var key = NamespacedKey.fromString(w.get(0).toLowerCase(Locale.ROOT));
-        Particle particle = key == null ? null : Registry.PARTICLE_TYPE.get(key);
-        if (particle == null || particle.getDataType() != Void.class) {
-            throw new IllegalArgumentException("particule inconnue ou à données : " + w.get(0));
+        var numbers = new ArrayList<String>();
+        var options = new java.util.HashMap<String, String>();
+        var words = content.split("\\s+");
+        for (int i = 1; i < words.length; i++) {
+            int eq = words[i].indexOf('=');
+            if (eq > 0) options.put(words[i].substring(0, eq).toLowerCase(Locale.ROOT), words[i].substring(eq + 1));
+            else numbers.add(words[i]);
         }
-        int count = w.size() > 1 ? Integer.parseInt(w.get(1)) : 10;
-        double dx = w.size() > 2 ? Double.parseDouble(w.get(2)) : 0.3;
-        double dy = w.size() > 3 ? Double.parseDouble(w.get(3)) : 0.3;
-        double dz = w.size() > 4 ? Double.parseDouble(w.get(4)) : 0.3;
-        double speed = w.size() > 5 ? Double.parseDouble(w.get(5)) : 0;
-        var at = player.getLocation().add(0, 1, 0);
-        player.spawnParticle(particle, at, count, dx, dy, dz, speed);
+        var key = NamespacedKey.fromString(words[0].toLowerCase(Locale.ROOT));
+        Particle particle = key == null ? null : Registry.PARTICLE_TYPE.get(key);
+        if (particle == null) throw new IllegalArgumentException("particule inconnue : " + words[0]);
+        int count = numbers.size() > 0 ? Integer.parseInt(numbers.get(0)) : 10;
+        double dx = numbers.size() > 1 ? Double.parseDouble(numbers.get(1)) : 0.3;
+        double dy = numbers.size() > 2 ? Double.parseDouble(numbers.get(2)) : 0.3;
+        double dz = numbers.size() > 3 ? Double.parseDouble(numbers.get(3)) : 0.3;
+        double speed = numbers.size() > 4 ? Double.parseDouble(numbers.get(4)) : 0;
+
+        org.bukkit.Location at;
+        if (options.containsKey("devant")) {
+            var eyes = player.getEyeLocation();
+            at = eyes.add(eyes.getDirection().multiply(Double.parseDouble(options.get("devant"))));
+        } else {
+            at = player.getLocation().add(0, Double.parseDouble(options.getOrDefault("hauteur", "1")), 0);
+        }
+        player.spawnParticle(particle, at, count, dx, dy, dz, speed, data(particle, options));
+    }
+
+    private static Object data(Particle particle, java.util.Map<String, String> options) {
+        var type = particle.getDataType();
+        if (type == Void.class) return null;
+        if (type == Particle.DustOptions.class) {
+            var hex = options.getOrDefault("couleur", "#FFFFFF").replace("#", "");
+            var color = org.bukkit.Color.fromRGB(Integer.parseInt(hex, 16));
+            return new Particle.DustOptions(color, Float.parseFloat(options.getOrDefault("taille", "1")));
+        }
+        if (type == ItemStack.class) {
+            var material = org.bukkit.Material.matchMaterial(options.getOrDefault("objet", "stone"));
+            return new ItemStack(material == null ? org.bukkit.Material.STONE : material);
+        }
+        if (type == org.bukkit.block.data.BlockData.class) {
+            var material = org.bukkit.Material.matchMaterial(options.getOrDefault("objet", "stone"));
+            return (material == null ? org.bukkit.Material.STONE : material).createBlockData();
+        }
+        throw new IllegalArgumentException("données de particule non prises en charge : " + particle.getKey());
     }
 }
