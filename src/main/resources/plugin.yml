@@ -45,6 +45,7 @@ permissions:
     default: op
     children:
       - aurora.quests.admin.reload
+      - aurora.quests.admin.action
       - aurora.quests.admin.reroll
       - aurora.quests.admin.open
       - aurora.quests.admin.reroll

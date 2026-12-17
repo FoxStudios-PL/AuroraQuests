@@ -35,4 +35,17 @@ class StepEffectsTest {
         assertEquals(3, StepEffects.parsePosition("-10401.5 8 -9708", "test").length);
         assertTrue(Double.isNaN(StepEffects.parsePosition("-10401.5 -9708", "test")[1]));
     }
+
+    @Test
+    void aLaFinReadsTitleAndTags() {
+        var yaml = new org.bukkit.configuration.file.YamlConfiguration();
+        yaml.set("a-la-fin.titre", "Fin");
+        yaml.set("a-la-fin.marques-ajouter", List.of("q14_retour"));
+        yaml.set("a-la-fin.marques-retirer", List.of("q14_combat"));
+        var effects = StepEffects.parse(yaml, "test");
+        assertEquals("Fin", effects.onEnd().title());
+        assertEquals(List.of("q14_retour"), effects.onEnd().addTags());
+        assertEquals(List.of("q14_combat"), effects.onEnd().removeTags());
+        assertTrue(effects.onStart() == null && !effects.isEmpty() && !effects.hasLasting());
+    }
 }
