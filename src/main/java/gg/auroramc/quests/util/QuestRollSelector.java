@@ -72,10 +72,61 @@ public final class QuestRollSelector {
                                                   boolean avoidDuplicateTags,
                                                   Function<T, Collection<String>> tagsOf,
                                                   BiConsumer<String, Integer> onFallback) {
+        return selectInternal(pickable, quotas, avoidDuplicateTags, tagsOf, onFallback, List.of());
+    }
+
+    /**
+     * Second draw of a roll: the bonus quests a player gets on top of the pool's quotas
+     * ({@code bonus-quests:} of the pool config, granted by permission).
+     *
+     * <p>Runs exactly like {@link #select} with two differences: a quest already in
+     * {@code alreadyPicked} (the base roll) can never be picked again, and when
+     * {@code avoidDuplicateTags} is on, the tags of the base roll already count as used, so
+     * a bonus quest avoids them too (with the same fallback when the pool is too small).
+     * The base roll itself is never touched: a player without bonus rolls exactly as before.
+     *
+     * @param pickable      difficulty -&gt; candidates, already shuffled (may still hold the
+     *                      base quests, they are skipped here)
+     * @param bonusQuotas   difficulty -&gt; how many bonus quests to pick
+     * @param alreadyPicked quests of the base roll
+     * @return difficulty -&gt; picked bonus quests, one entry per quota entry (possibly empty)
+     */
+    public static <T> Map<String, List<T>> selectBonus(Map<String, List<T>> pickable,
+                                                       Map<String, Integer> bonusQuotas,
+                                                       Collection<T> alreadyPicked,
+                                                       boolean avoidDuplicateTags,
+                                                       Function<T, Collection<String>> tagsOf,
+                                                       BiConsumer<String, Integer> onFallback) {
+        if (bonusQuotas == null || bonusQuotas.isEmpty()) return Map.of();
+
+        Set<T> excluded = Collections.newSetFromMap(new IdentityHashMap<>());
+        excluded.addAll(alreadyPicked);
+
+        var remaining = new HashMap<String, List<T>>();
+        for (var entry : pickable.entrySet()) {
+            var left = new ArrayList<T>(entry.getValue().size());
+            for (var candidate : entry.getValue()) {
+                if (!excluded.contains(candidate)) left.add(candidate);
+            }
+            remaining.put(entry.getKey(), left);
+        }
+
+        return selectInternal(remaining, bonusQuotas, avoidDuplicateTags, tagsOf, onFallback, alreadyPicked);
+    }
+
+    private static <T> Map<String, List<T>> selectInternal(Map<String, List<T>> pickable,
+                                                           Map<String, Integer> quotas,
+                                                           boolean avoidDuplicateTags,
+                                                           Function<T, Collection<String>> tagsOf,
+                                                           BiConsumer<String, Integer> onFallback,
+                                                           Collection<T> seedTagsFrom) {
         // A HashMap on purpose: the caller flattens values() into the rolled quest list, and
         // this keeps that order identical to what the plugin produced before tags existed.
         var picked = new HashMap<String, List<T>>();
         var usedTags = new HashSet<String>();
+        for (var seed : seedTagsFrom) {
+            usedTags.addAll(tagsOf.apply(seed));
+        }
 
         for (var difficulty : orderedDifficulties(pickable, quotas)) {
             var quota = quotas.get(difficulty);

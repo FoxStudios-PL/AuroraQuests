@@ -7,6 +7,19 @@ difficulties:
   medium: 1
   hard: 1
 
+# Quêtes en plus par permission (facultatif). Chaque entrée dont le joueur a la permission
+# ajoute « amount » quêtes de la difficulté « difficulty » à son tirage, en plus des quotas
+# ci-dessus. Les entrées se cumulent (deux permissions = deux bonus). La quête en plus est
+# tirée au même renouvellement que les autres, jamais en double avec elles, et respecte
+# avoid-duplicate-tags. La permission est lue au moment du tirage : un joueur qui l'obtient
+# en cours de période reçoit sa quête au tirage suivant ; un joueur qui la perd garde sa
+# quête jusqu'au tirage suivant. Sans cette clé (ou sans la permission), rien ne change.
+# « difficulty » doit être une difficulté portée par des quêtes de ce pool.
+#bonus-quests:
+#  - permission: aurora.quests.daily.bonus.1
+#    difficulty: medium
+#    amount: 1
+
 # At what time to roll new quests (quartz cron syntax) help: http://www.cronmaker.com/
 reset-frequency: 0 0 0 * * ?
 
@@ -60,6 +73,10 @@ menu:
   rows: 6
   # Where should be put the quests in the menu?
   display-area: [ 10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34, 37, 38, 39, 40, 41, 42, 43 ]
+  # Cases des quêtes en plus (bonus-quests), hors pagination, identiques sur toutes les pages.
+  # Une case sans quête en plus est laissée telle quelle (remplissage ou custom-item visible).
+  # Sans cette clé, les quêtes en plus sont rangées avec les autres dans display-area.
+  #bonus-display-area: [ 22 ]
   # Should the menu have a back/close buttons?
   has-back-button: true
   has-close-button: true

@@ -11,6 +11,7 @@ import gg.auroramc.quests.config.quest.QuestConfig;
 import gg.auroramc.quests.config.quest.StartRequirementConfig;
 import lombok.Getter;
 import lombok.Setter;
+import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
 import java.util.HashMap;
@@ -36,6 +37,18 @@ public class PoolConfig extends AuroraConfig {
     private StartRequirementConfig unlockRequirements;
     private PoolAdvancementConfig advancement;
 
+    /**
+     * Raw {@code bonus-quests:} entries (list of {permission, difficulty, amount} maps), read by
+     * hand on load because the config mapper does not handle lists of sections. Empty when the
+     * key is absent, so a pool written before this key existed rolls exactly as before.
+     * Turned into rules by {@link gg.auroramc.quests.parser.PoolParser}.
+     */
+    @IgnoreField
+    private List<Map<?, ?>> bonusQuestsRaw = List.of();
+
+    @IgnoreField
+    private File sourceFile;
+
     @Setter
     @IgnoreField
     private Map<String, QuestConfig> quests = new HashMap<>();
@@ -60,6 +73,11 @@ public class PoolConfig extends AuroraConfig {
         private Map<String, ItemConfig> customItems;
         private MainMenuConfig.FillerConfig filler;
         private List<Integer> displayArea;
+        /**
+         * Slots of the bonus quests ({@code bonus-quests:}), outside of the paged display-area.
+         * Empty or absent: bonus quests are simply listed with the others in display-area.
+         */
+        private List<Integer> bonusDisplayArea;
         private Boolean hasBackButton = true;
         private Boolean hasCloseButton = true;
     }
@@ -88,5 +106,16 @@ public class PoolConfig extends AuroraConfig {
 
     public PoolConfig(File file) {
         super(file);
+        this.sourceFile = file;
+    }
+
+    @Override
+    public void load() {
+        super.load();
+        if (sourceFile != null && sourceFile.exists()) {
+            bonusQuestsRaw = List.copyOf(YamlConfiguration.loadConfiguration(sourceFile).getMapList("bonus-quests"));
+        } else {
+            bonusQuestsRaw = List.of();
+        }
     }
 }

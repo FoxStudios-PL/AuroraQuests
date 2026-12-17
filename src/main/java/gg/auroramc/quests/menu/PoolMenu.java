@@ -133,14 +133,31 @@ public class PoolMenu {
         QuestData questData = AuroraAPI.getUser(player.getUniqueId()).getData(QuestData.class);
         Config.TrackingConfig trackingConfig = AuroraQuests.getInstance().getConfigManager().getConfig().getTracking();
 
-        for (int i = 0; i < mc.getDisplayArea().size(); i++) {
-            var slot = mc.getDisplayArea().get(i);
-            if (quests.size() <= i) {
+        // Slots to fill: the paged display-area, then (timed-random pool with bonus-display-area)
+        // the bonus quests in their own slots, the same on every page. An empty bonus slot is
+        // left alone so the filler (or a custom item) shows there for a player without bonus.
+        var slots = new ArrayList<Integer>(mc.getDisplayArea());
+        var shownQuests = new ArrayList<Quest>(slots.size());
+        for (int i = 0; i < slots.size(); i++) {
+            shownQuests.add(i < quests.size() ? quests.get(i) : null);
+        }
+        if (usesBonusArea()) {
+            var bonusQuests = getBonusQuests();
+            var bonusSlots = mc.getBonusDisplayArea();
+            for (int i = 0; i < bonusQuests.size(); i++) {
+                slots.add(bonusSlots.get(i));
+                shownQuests.add(bonusQuests.get(i));
+            }
+        }
+
+        for (int i = 0; i < slots.size(); i++) {
+            var slot = slots.get(i);
+            var quest = shownQuests.get(i);
+            if (quest == null) {
                 menu.addItem(MenuItems.item(new ItemStack(Material.AIR)).slot(slot).build(player));
                 continue;
             }
 
-            var quest = quests.get(i);
             var extraLore = new ArrayList<String>();
 
             if (quest.isCompleted()) {
@@ -341,9 +358,30 @@ public class PoolMenu {
                         .sorted(Comparator.comparing(Quest::getId)).toList();
             }
         } else {
-            quests = pool.getActiveQuests().stream().sorted(Comparator.comparing(a -> gc.getSortOderMap().get(a.getDefinition().getDifficulty()))).toList();
+            // Bonus quests shown in bonus-display-area are left out of the paged list; any that
+            // do not fit there (more bonus quests than bonus slots) stay in the list.
+            var apart = usesBonusArea() ? getBonusQuests() : List.<Quest>of();
+            quests = pool.getActiveQuests().stream()
+                    .filter(q -> !apart.contains(q))
+                    .sorted(Comparator.comparing(a -> gc.getSortOderMap().get(a.getDefinition().getDifficulty()))).toList();
         }
         return quests;
+    }
+
+    /** Timed-random pool whose menu has a bonus-display-area: bonus quests get their own slots. */
+    private boolean usesBonusArea() {
+        if (pool.isGlobal()) return false;
+        var bonusSlots = pool.getDefinition().getMenu().getBonusDisplayArea();
+        return bonusSlots != null && !bonusSlots.isEmpty();
+    }
+
+    /**
+     * Bonus quests of the current roll shown in bonus-display-area, in roll order, at most one
+     * per bonus slot (only meaningful when {@link #usesBonusArea()}).
+     */
+    private List<Quest> getBonusQuests() {
+        var bonusSlots = pool.getDefinition().getMenu().getBonusDisplayArea();
+        return pool.getActiveQuests().stream().filter(pool::isBonusQuest).limit(bonusSlots.size()).toList();
     }
 
     private List<Quest> getPage(int page, int pageSize) {

@@ -39,6 +39,10 @@ public class QuestScoreboardManager {
     private static final long HIDE_WHEN_POLL_INTERVAL = 10L;
     // Debug trace of a reclaimed sidebar: at most one line per player per this many ms.
     private static final long RECLAIM_TRACE_COOLDOWN_MS = 30_000L;
+    // Watchdog cadence (ticks): checks that every online player still owns a live
+    // refresh task. Without one, hide-when is never evaluated and a sidebar shown by a
+    // one-off refresh() (quest progress, track) stays on screen, e.g. in a dungeon.
+    private static final long WATCHDOG_INTERVAL = 20L;
 
     private final AuroraQuests plugin;
     private final Map<UUID, QuestSidebar> sidebars = new ConcurrentHashMap<>();
@@ -48,6 +52,10 @@ public class QuestScoreboardManager {
     private final Map<UUID, Integer> renderCountdown = new ConcurrentHashMap<>();
     // Last reclaim debug trace per player (epoch ms), for the 30 s cooldown.
     private final Map<UUID, Long> lastReclaimTrace = new ConcurrentHashMap<>();
+    // Last hide-when state seen per player, for the debug trace of each change.
+    private final Map<UUID, Boolean> lastHidden = new ConcurrentHashMap<>();
+    // Global task that restarts a missing or dead per-player task (see WATCHDOG_INTERVAL).
+    private volatile ScheduledTask watchdog;
 
     public QuestScoreboardManager(AuroraQuests plugin) {
         this.plugin = plugin;
@@ -72,6 +80,7 @@ public class QuestScoreboardManager {
         stopTask(player);
         renderCountdown.remove(player.getUniqueId());
         lastReclaimTrace.remove(player.getUniqueId());
+        lastHidden.remove(player.getUniqueId());
         QuestSidebar sidebar = sidebars.remove(player.getUniqueId());
         if (sidebar != null) sidebar.destroy();
     }
@@ -79,7 +88,7 @@ public class QuestScoreboardManager {
     /** Immediate refresh after a track / untrack toggle (shows, updates or hides). */
     public void refresh(Player player) {
         if (player == null || !enabled()) return;
-        if (tasks.containsKey(player.getUniqueId())) {
+        if (isAlive(tasks.get(player.getUniqueId()))) {
             // Force a content render on this immediate tick so a newly tracked quest
             // shows at once instead of waiting for the next scheduled render.
             renderCountdown.put(player.getUniqueId(), 0);
@@ -90,20 +99,24 @@ public class QuestScoreboardManager {
     }
 
     public void reload() {
+        stopWatchdog();
         for (Player player : Bukkit.getOnlinePlayers()) {
             stopTask(player);
             hide(player);
         }
         renderCountdown.clear();
         lastReclaimTrace.clear();
+        lastHidden.clear();
         if (enabled()) {
             for (Player player : Bukkit.getOnlinePlayers()) {
                 startTask(player);
             }
+            startWatchdog();
         }
     }
 
     public void shutdown() {
+        stopWatchdog();
         for (ScheduledTask task : tasks.values()) {
             task.cancel();
         }
@@ -129,6 +142,49 @@ public class QuestScoreboardManager {
     private void stopTask(Player player) {
         ScheduledTask task = tasks.remove(player.getUniqueId());
         if (task != null) task.cancel();
+    }
+
+    /** A repeating task is alive while it waits for its next run (IDLE) or runs. */
+    private static boolean isAlive(ScheduledTask task) {
+        if (task == null) return false;
+        var state = task.getExecutionState();
+        return state == ScheduledTask.ExecutionState.IDLE || state == ScheduledTask.ExecutionState.RUNNING;
+    }
+
+    private void startWatchdog() {
+        stopWatchdog();
+        watchdog = Bukkit.getGlobalRegionScheduler().runAtFixedRate(plugin, t -> checkTasks(),
+                WATCHDOG_INTERVAL, WATCHDOG_INTERVAL);
+    }
+
+    private void stopWatchdog() {
+        ScheduledTask task = watchdog;
+        watchdog = null;
+        if (task != null) task.cancel();
+    }
+
+    /**
+     * Restarts the refresh task of every online player whose task is missing or dead
+     * (never started because the load event came too early, cancelled, or retired with
+     * the player's scheduler). Only players with a loaded quest profile are concerned:
+     * the others get their task from {@link #onJoin(Player)}. A restart is always logged,
+     * once per player every 30 s: it means the sidebar was left without supervision.
+     */
+    private void checkTasks() {
+        if (!enabled()) return;
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            UUID id = player.getUniqueId();
+            if (isAlive(tasks.get(id))) continue;
+            if (plugin.getProfileManager().getProfile(player) == null) continue;
+            startTask(player);
+            long now = System.currentTimeMillis();
+            Long last = lastReclaimTrace.get(id);
+            if (last == null || now - last >= RECLAIM_TRACE_COOLDOWN_MS) {
+                lastReclaimTrace.put(id, now);
+                AuroraQuests.logger().warning("Tableau de quête : tâche de " + player.getName()
+                        + " absente ou arrêtée, relancée (hide-when n'était plus vérifié).");
+            }
+        }
     }
 
     /** Refresh interval in ticks, clamped to a sane minimum (default 20). */
@@ -194,7 +250,9 @@ public class QuestScoreboardManager {
         // nothing at all is sent on the SIDEBAR slot -- another plugin owns it. An existing
         // sidebar is only suspended (its objective unregistered from its own board); the
         // first tick where every condition is false resumes it, re-rendered at once.
-        if (isHiddenByCondition(player)) {
+        boolean hidden = isHiddenByCondition(player);
+        traceHidden(player, hidden);
+        if (hidden) {
             QuestSidebar sidebar = sidebars.get(id);
             if (sidebar != null) sidebar.suspend();
             return;
@@ -257,6 +315,20 @@ public class QuestScoreboardManager {
         }
         sidebar.update(title, lines);
         renderCountdown.put(id, renderCycles());
+    }
+
+    /**
+     * With {@code debug: true}, logs each change of the hide-when state of a player
+     * (hidden / shown again), to check in the console when the sidebar is hidden.
+     */
+    private void traceHidden(Player player, boolean hidden) {
+        Boolean previous = lastHidden.put(player.getUniqueId(), hidden);
+        if (previous != null && previous == hidden) return;
+        var cfg = plugin.getConfigManager().getConfig();
+        if (cfg == null || !Boolean.TRUE.equals(cfg.getDebug())) return;
+        if (previous == null && !hidden) return;
+        AuroraQuests.logger().info("Tableau de quête " + (hidden ? "masqué" : "remis") + " pour "
+                + player.getName() + " (hide-when)");
     }
 
     /** scoreboard.reclaim-when-replaced, read live so /quests reload applies it (default true). */

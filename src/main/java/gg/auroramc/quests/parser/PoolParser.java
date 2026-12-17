@@ -8,6 +8,7 @@ import gg.auroramc.quests.api.questpool.PoolConfig;
 import gg.auroramc.quests.api.questpool.PoolDefinition;
 import gg.auroramc.quests.api.questpool.PoolType;
 import gg.auroramc.quests.config.quest.QuestConfig;
+import gg.auroramc.quests.util.BonusQuests;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -21,6 +22,8 @@ public class PoolParser {
                 .resetFrequency(config.getResetFrequency())
                 .rerollOnCompletion(config.getRerollOnCompletion())
                 .avoidDuplicateTags(config.getAvoidDuplicateTags() != null && config.getAvoidDuplicateTags())
+                .bonusQuests(BonusQuests.parse(config.getBonusQuestsRaw(), error ->
+                        AuroraQuests.logger().warning("quest_pools/" + config.getId() + "/config.yml: " + error)))
                 .menu(config.getMenu())
                 .menuItem(config.getMenuItem())
                 .requirement(QuestParser.parseRequirement(config.getUnlockRequirements()))
