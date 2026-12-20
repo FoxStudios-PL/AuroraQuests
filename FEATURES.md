@@ -1314,3 +1314,15 @@ menu:
   pagination); a bonus slot with no quest is left untouched so the filler or a custom item shows.
   Without it, bonus quests are listed with the others in `display-area`.
 - Without `bonus-quests` (or without the permission), nothing changes.
+
+## `ENTER_WORLD` counts the world the player is already in (2.6.2)
+
+`ENTER_WORLD` used to count only `PlayerChangedWorldEvent`. A player sent to another server
+(FoxNexus transfer, e.g. `/guilde tp` from a channel to the guild server) joins straight into the
+target world: no world change happens there, so the task never completed.
+
+- When the task becomes active (quest started, previous task done, or profile loaded after a join
+  or a transfer), the player's current world is checked once, one tick later. Being in one of the
+  `types` worlds completes the task.
+- `types` matches world names case-insensitively (`Realms_normal` also matches `realms_normal`).
+- Nothing to change in the quest files.
