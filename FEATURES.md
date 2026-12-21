@@ -1326,3 +1326,18 @@ target world: no world change happens there, so the task never completed.
   `types` worlds completes the task.
 - `types` matches world names case-insensitively (`Realms_normal` also matches `realms_normal`).
 - Nothing to change in the quest files.
+
+## `ENTITY_LOOT` counts MythicMobs FANCY drops (2.6.3)
+
+With `DropMethod: FANCY` (Orylium's mobs: `Lootsplosion`, `PerPlayerDrops`, `ClientSideDrops`),
+MythicMobs spawns each item on its own, per player, outside of the death event drop list, and
+`PreventOtherDrops` empties that list. `MythicMobDeathEvent.getDrops()` was therefore always
+empty and an `ENTITY_LOOT` task never moved on these mobs.
+
+- For a FANCY mob, the items are now read from `MythicMobLootDropEvent`: one loot bag per player
+  with `PerPlayerDrops` (one per damager), one for the killer otherwise.
+- Same rule as MythicMobs: a player under the mob's `RequiredDamagePercent` gets no item and no
+  progress. Money, experience and command drops are not items and do not count.
+- Counted when the items drop, like before (`filters.not-grey` still checks the mob).
+- Mobs in `VANILLA` keep the old path (death event drop list), so nothing is counted twice.
+- Nothing to change in the quest files.
