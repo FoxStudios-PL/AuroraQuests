@@ -19,6 +19,9 @@ public class GainAuroraXpObjective extends Objective {
     }
 
     public void handle(PlayerXpGainEvent event) {
+        // This event is not a PlayerEvent, so onEvent() does not filter it: without this check,
+        // every player's gain on the server would count for this player.
+        if (event.getPlayer() != data.profile().getPlayer()) return;
         progress(event.getXp(), meta());
     }
 }
