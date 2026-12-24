@@ -1341,3 +1341,14 @@ empty and an `ENTITY_LOOT` task never moved on these mobs.
 - Counted when the items drop, like before (`filters.not-grey` still checks the mob).
 - Mobs in `VANILLA` keep the old path (death event drop list), so nothing is counted twice.
 - Nothing to change in the quest files.
+
+## XP and level tasks only count the player's own gains (2.6.4)
+
+`GAIN_AURORA_XP`, `GAIN_AURORA_LEVEL` and `KILL_LEVELLED_MOB` listen to events that are not Bukkit
+`PlayerEvent`s, so `Objective.onEvent` does not filter them by player. Their handlers had no check
+of their own: the gains of every player on the server moved the task of everyone who had it. The
+daily "Montée en puissance" (150 adventure XP) could complete right after joining.
+
+- The three handlers now ignore the gains of other players.
+- Any new objective on an event that does not extend `PlayerEvent` must do this check itself.
+- Nothing to change in the quest files. Progress already counted is not removed.
