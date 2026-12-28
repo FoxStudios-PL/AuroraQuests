@@ -31,6 +31,11 @@ public class PoolConfig extends AuroraConfig {
      * written before this key existed keeps rolling exactly as it did.
      */
     private Boolean avoidDuplicateTags = false;
+    /**
+     * What a player gets for finishing every quest of the current roll, once per reset period.
+     * Null when the key is absent: nothing happens.
+     */
+    private AllCompleted onAllCompleted;
     private PoolMenuItem menuItem;
     private PoolMenu menu;
     private Leveling leveling;
@@ -56,6 +61,14 @@ public class PoolConfig extends AuroraConfig {
     @Setter
     @IgnoreField
     private String id;
+
+    @Getter
+    public static class AllCompleted {
+        /** Same syntax as on-track / on-complete commands. */
+        private List<String> commands = List.of();
+        /** Chat lines sent to the player; empty for none. */
+        private List<String> message = List.of();
+    }
 
     @Getter
     public static class PoolMenuItem {

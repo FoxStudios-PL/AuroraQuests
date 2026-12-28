@@ -1,6 +1,7 @@
 package gg.auroramc.quests.api.questpool;
 
 import gg.auroramc.aurora.api.AuroraAPI;
+import gg.auroramc.aurora.api.command.CommandDispatcher;
 import gg.auroramc.aurora.api.message.Placeholder;
 import gg.auroramc.aurora.api.reward.RewardExecutor;
 import gg.auroramc.quests.AuroraQuests;
@@ -49,6 +50,8 @@ public class QuestPool {
                     reward(newLevel);
                     Bukkit.getPluginManager().callEvent(new QuestPoolLevelUpEvent(profile.getPlayer(), this));
                 }
+
+                rewardAllCompleted();
 
                 if (isTimedRandom() && getNotCompletedQuests().isEmpty() && pool.getDefinition().getRerollOnCompletion())
                     reRollQuests(true);
@@ -360,6 +363,47 @@ public class QuestPool {
         }
 
         return false;
+    }
+
+    /**
+     * Pays {@code on-all-completed:} when every base quest of the roll is done, at most once per
+     * reset period: a mid-period reroll or an admin reset does not pay it twice. Bonus quests
+     * (granted by permission) are not required, so having one more quest never delays the reward.
+     */
+    private void rewardAllCompleted() {
+        var reward = pool.getDefinition().getOnAllCompleted();
+        if (reward == null || !isTimedRandom()) return;
+
+        var data = profile.getData();
+        var roll = data.getPoolRollData(getId());
+        if (roll == null || !AllCompletedRule.isDone(roll, id -> data.hasCompletedQuest(getId(), id))) return;
+
+        var roller = pool.getQuestRoller();
+        if (roller == null || !roller.isValid()) return;
+        var last = data.getAllCompletedAt(getId());
+        if (last != null && !roller.shouldReroll(last)) return;
+
+        // A quest finished in the instant between the reset and the new roll belongs to the
+        // period that just ended: stamp it there, so it does not use up the new period's reward.
+        // Stored before the commands: a crash in between must never pay twice.
+        data.setAllCompletedAt(getId(), roller.shouldReroll(roll.timestamp()) ? roll.timestamp() : System.currentTimeMillis());
+
+        var player = profile.getPlayer();
+        List<Placeholder<?>> placeholders = List.of(
+                Placeholder.of("{player}", player.getName()),
+                Placeholder.of("{pool}", pool.getDefinition().getName()),
+                Placeholder.of("{pool_id}", getId())
+        );
+        if (reward.getMessage() != null) {
+            for (var line : reward.getMessage()) {
+                ChatUtil.sendMessage(player, line, placeholders.toArray(new Placeholder<?>[0]));
+            }
+        }
+        if (reward.getCommands() != null) {
+            for (var command : reward.getCommands()) {
+                CommandDispatcher.dispatch(player, command, placeholders);
+            }
+        }
     }
 
     public Duration getDurationUntilNextRoll() {

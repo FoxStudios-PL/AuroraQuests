@@ -26,6 +26,15 @@ reset-frequency: 0 0 0 * * ?
 # Should quests be rolled again when all of them are completed?
 reroll-on-completion: false
 
+# Reward for finishing every quest of the day (optional). Paid once per reset period, as soon as
+# the last base quest is done (quests from bonus-quests are not required). Same command syntax as
+# on-complete. Placeholders: {player}, {pool}, {pool_id}. Without this key, nothing happens.
+#on-all-completed:
+#  message:
+#    - "&aAll your daily quests are done!"
+#  commands:
+#    - "[console] give {player} diamond 1"
+
 # Should two quests of the same activity be kept out of the same roll?
 # When true, two quests sharing at least one entry of their "tags:" list can never be
 # picked together. If a difficulty cannot be filled without reusing a tag, the roll is

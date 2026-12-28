@@ -1352,3 +1352,27 @@ daily "Montée en puissance" (150 adventure XP) could complete right after joini
 - The three handlers now ignore the gains of other players.
 - Any new objective on an event that does not extend `PlayerEvent` must do this check itself.
 - Nothing to change in the quest files. Progress already counted is not removed.
+
+## Reward for finishing the whole roll: `on-all-completed` (2.7.0)
+
+A timed-random pool can reward the player who finishes every quest of the current roll:
+
+```yaml
+# quest_pools/daily/config.yml
+on-all-completed:
+  message:
+    - "&aToutes tes quêtes du jour sont finies !"
+  commands:
+    - "[console] realmsadmin flytime add {player} 15m"
+```
+
+- Paid once per reset period (`reset-frequency`), right after the last quest's own reward. A
+  mid-period reroll or an admin reset does not pay it a second time.
+- Quests from `bonus-quests` are not required: a player with a bonus quest is paid as soon as the
+  base quests are done.
+- Placeholders: `{player}`, `{pool}`, `{pool_id}`, plus PlaceholderAPI. Commands use the same syntax
+  as `on-complete`.
+- The payment date is stored in the player data under `all_completed.<pool>`, before the commands
+  run. It follows the player between servers like the rest of the quest data.
+- A player who had already finished everything when the key was added is paid from the next roll on.
+- Global pools ignore the key. Without it, nothing changes.
