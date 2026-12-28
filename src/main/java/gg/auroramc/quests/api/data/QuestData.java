@@ -18,6 +18,8 @@ public class QuestData extends UserDataHolder {
     private final Map<String, Map<String, Map<String, Double>>> progression = Maps.newConcurrentMap();
     private final Map<String, Set<String>> completedQuests = Maps.newConcurrentMap();
     private final Map<String, Long> completedCount = Maps.newConcurrentMap();
+    // pool -> when on-all-completed was last paid
+    private final Map<String, Long> allCompletedAt = Maps.newConcurrentMap();
     private final Map<String, Set<String>> questUnlocks = Maps.newConcurrentMap();
     private final Set<String> poolUnlocks = Sets.newConcurrentHashSet();
     // pool -> quest -> task -> keys already counted (INTERACT_FURNITURE "unique: true": one furniture counts once)
@@ -217,6 +219,17 @@ public class QuestData extends UserDataHolder {
         counted.remove(poolId);
     }
 
+    /** When {@code on-all-completed:} was last paid for this pool; null if never. */
+    @Nullable
+    public Long getAllCompletedAt(String poolId) {
+        return allCompletedAt.get(poolId);
+    }
+
+    public void setAllCompletedAt(String poolId, long timestamp) {
+        allCompletedAt.put(poolId, timestamp);
+        dirty.set(true);
+    }
+
     public void incrementCompletedCount(String poolId) {
         completedCount.merge(poolId, 1L, Long::sum);
         dirty.set(true);
@@ -283,6 +296,11 @@ public class QuestData extends UserDataHolder {
         var completedCountSection = data.createSection("completed_count");
         for (var entry : completedCount.entrySet()) {
             completedCountSection.set(entry.getKey(), entry.getValue());
+        }
+
+        // Last on-all-completed payment (additive section, ignored by older versions)
+        for (var entry : allCompletedAt.entrySet()) {
+            data.set("all_completed." + entry.getKey(), entry.getValue());
         }
 
         // Keys already counted by "unique" objectives (additive section, ignored by older versions)
@@ -356,6 +374,13 @@ public class QuestData extends UserDataHolder {
 
         poolUnlocks.addAll(data.getStringList("pool_unlocks"));
 
+        var allCompletedSection = data.getConfigurationSection("all_completed");
+        if (allCompletedSection != null) {
+            for (var key : allCompletedSection.getKeys(false)) {
+                allCompletedAt.put(key, allCompletedSection.getLong(key));
+            }
+        }
+
         var countedSection = data.getConfigurationSection("counted");
         if (countedSection != null) {
             for (var poolKey : countedSection.getKeys(false)) {
@@ -403,6 +428,7 @@ public class QuestData extends UserDataHolder {
         completedCount.keySet().removeIf(poolId -> !poolIds.contains(poolId));
         progression.keySet().removeIf(poolId -> !poolIds.contains(poolId));
         questUnlocks.keySet().removeIf(poolId -> !poolIds.contains(poolId));
+        allCompletedAt.keySet().removeIf(poolId -> !poolIds.contains(poolId));
         rolledQuests.keySet().removeIf(poolId -> !poolIds.contains(poolId));
         completedQuests.keySet().removeIf(poolId -> !poolIds.contains(poolId));
         counted.keySet().removeIf(poolId -> !poolIds.contains(poolId));

@@ -25,6 +25,8 @@ public class PoolDefinition {
     /** Bonus quests granted by permission on top of {@link #difficulties}; never null. */
     @Builder.Default
     private final List<BonusQuests.Rule> bonusQuests = List.of();
+    /** {@code on-all-completed:} of the pool, {@code null} when absent. */
+    private final PoolConfig.AllCompleted onAllCompleted;
     private final PoolConfig.PoolMenuItem menuItem;
     private final PoolConfig.PoolMenu menu;
     private final PoolConfig.Leveling leveling;

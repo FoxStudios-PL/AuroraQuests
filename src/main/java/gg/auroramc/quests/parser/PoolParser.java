@@ -24,6 +24,7 @@ public class PoolParser {
                 .avoidDuplicateTags(config.getAvoidDuplicateTags() != null && config.getAvoidDuplicateTags())
                 .bonusQuests(BonusQuests.parse(config.getBonusQuestsRaw(), error ->
                         AuroraQuests.logger().warning("quest_pools/" + config.getId() + "/config.yml: " + error)))
+                .onAllCompleted(config.getOnAllCompleted())
                 .menu(config.getMenu())
                 .menuItem(config.getMenuItem())
                 .requirement(QuestParser.parseRequirement(config.getUnlockRequirements()))
